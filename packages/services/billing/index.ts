@@ -29,6 +29,7 @@ import {
 } from "./model";
 import { parsePlanFeatures } from "./plan-features";
 import { verifySubscriptionSignature } from "../razorpay/verifySubsciptionSignature";
+export { handleRazorpayWebhook } from "./razorpay-webhook";
 
 const ACTIVE_SUBSCRIPTION_STATUSES = ["pending", "active", "past_due"] as const;
 

@@ -8,6 +8,7 @@ import * as trpcExpress from "@trpc/server/adapters/express";
 import { generateOpenApiDocument, createOpenApiExpressMiddleware } from "trpc-to-openapi";
 
 import { serverRouter, createContext } from "@repo/trpc/server";
+import { handleRazorpayWebhook } from "@repo/services/billing";
 
 import { env } from "./env";
 import cookieParser from "cookie-parser";
