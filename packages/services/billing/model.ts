@@ -34,6 +34,14 @@ export const cancelSubscriptionInputModel = z.object({
     .describe("When true, access continues until current_period_end"),
 });
 
+export const verifySubscriptionInputModel = z.object({
+  razorpaySubscriptionId: z.string().trim().min(1).max(100),
+  razorpayPaymentId: z.string().trim().min(1).max(100),
+  razorpaySignature: z.string().regex(/^[a-f0-9]{64}$/i),
+});
+
+export type VerifySubscriptionInputModelType = z.infer<typeof verifySubscriptionInputModel>;
+
 export type CreateOrderInputModelType = z.infer<typeof createOrderInputModel>;
 export type VerifyPaymentInputModelType = z.infer<typeof verifyPaymentInputModel>;
 export type CreateSubscriptionInputModelType = z.infer<typeof createSubscriptionInputModel>;

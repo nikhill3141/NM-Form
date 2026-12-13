@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "billing:seed-plans": "dotenv -- tsx scripts/seed-billing-plans.ts"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
@@ -12,6 +13,7 @@
     "@types/node": "^22.15.3",
     "dotenv-cli": "^11.0.0",
     "drizzle-kit": "^0.31.8",
+    "tsx": "^4.21.0",
     "typescript": "^5.9.3"
   },
   "dependencies": {

@@ -20,12 +20,15 @@ import {
   createOrderInputModel,
   createSubscriptionInputModel,
   verifyPaymentInputModel,
+  verifySubscriptionInputModel,
+  VerifySubscriptionInputModelType,
   type CancelSubscriptionInputModelType,
   type CreateOrderInputModelType,
   type CreateSubscriptionInputModelType,
   type VerifyPaymentInputModelType,
 } from "./model";
 import { parsePlanFeatures } from "./plan-features";
+import { verifySubscriptionSignature } from "../razorpay/verifySubsciptionSignature";
 
 const ACTIVE_SUBSCRIPTION_STATUSES = ["pending", "active", "past_due"] as const;
 
@@ -214,6 +217,41 @@ class BillingService {
 
     return { payment: updated, alreadyVerified: false as const };
   }
+  public async verifySubscription(userId: string, payload: VerifySubscriptionInputModelType) {
+    const input = await verifySubscriptionInputModel.parseAsync(payload);
+
+    // Look up the subscription using BOTH the authenticated user and
+    // the provider subscription ID. Do not trust the browser's ID alone.
+    const [subscription] = await db
+      .select()
+      .from(subscriptionsTable)
+      .where(
+        and(
+          eq(subscriptionsTable.userId, userId),
+          eq(subscriptionsTable.providerSubscriptionId, input.razorpaySubscriptionId),
+        ),
+      )
+      .limit(1);
+
+    if (!subscription || !subscription.providerSubscriptionId) {
+      throw new Error("Subscription not found");
+    }
+
+    verifySubscriptionSignature({
+      // Use the ID held in our own database after checking ownership.
+      subscriptionId: subscription.providerSubscriptionId,
+      paymentId: input.razorpayPaymentId,
+      signature: input.razorpaySignature,
+      keySecret: this.razorpayKeySecret,
+    });
+
+    // Deliberately do NOT set status = "active" here.
+    // The verified Razorpay webhook will update the local subscription.
+    return {
+      subscription,
+      signatureVerified: true as const,
+    };
+  }
 
   public async createSubscription(userId: string, payload: CreateSubscriptionInputModelType) {
     const { planSlug } = await createSubscriptionInputModel.parseAsync(payload);
@@ -285,10 +323,7 @@ class BillingService {
       return { subscription, alreadyCancelled: true as const };
     }
 
-    await cancelRazorpaySubscription(
-      subscription.providerSubscriptionId,
-      cancelAtPeriodEnd,
-    );
+    await cancelRazorpaySubscription(subscription.providerSubscriptionId, cancelAtPeriodEnd);
 
     const [updated] = await db
       .update(subscriptionsTable)

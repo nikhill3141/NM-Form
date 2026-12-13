@@ -1,9 +1,10 @@
 {
   "typescript.tsdk": "node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
+  "json.schemaDownload.enable": true,
   "eslint.workingDirectories": [
-    {
-      "mode": "auto"
-    }
+    // This tells ESLint to explicitly loop over your monorepo directories
+    { "pattern": "./apps/*/" },
+    { "pattern": "./packages/*/" }
   ]
 }

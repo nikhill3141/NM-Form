@@ -103,6 +103,11 @@ export const verifyPaymentOutputModel = z.object({
   alreadyVerified: z.boolean(),
 });
 
+export const verifySubscriptionOutputModel = z.object({
+  subscription: subscriptionPublicSchema,
+  signatureVerified: z.literal(true),
+});
+
 export const createSubscriptionOutputModel = z.object({
   subscription: subscriptionPublicSchema,
   plan: planPublicSchema,

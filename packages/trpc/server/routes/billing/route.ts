@@ -1,4 +1,3 @@
-import { testRazorpayConnection } from "@repo/services/razorpay/service";
 import { billingService } from "../../services";
 import { protectedProcedure, publicProcedure, router } from "../../trpc";
 import { generatePath } from "../../utils/path-generator";
@@ -18,17 +17,15 @@ import {
   getPlansOutputModel,
   verifyPaymentInputModel,
   verifyPaymentOutputModel,
+  verifySubscriptionOutputModel,
 } from "./model";
-import { serializePaymentPublic, serializePlanPublic, serializeSubscriptionPublic } from "@repo/services/billing/model";
+import { serializePaymentPublic, serializePlanPublic, serializeSubscriptionPublic, verifySubscriptionInputModel } from "@repo/services/billing/model";
 
 const TAGS = ["Billing"];
 const getPath = generatePath("/billing");
 
 export const billingRouter = router({
-  testRazorpay: protectedProcedure.query(async () => {
-    return testRazorpayConnection();
-  }),
-//get plans
+  //get plans
   getPlans: publicProcedure
     .meta({
       openapi: {
@@ -43,7 +40,7 @@ export const billingRouter = router({
       const { plans } = await billingService.getPlans();
       return { plans: plans.map(serializePlanPublic) };
     }),
-//get current plan of user
+  //get current plan of user
   getCurrentPlan: protectedProcedure
     .meta({
       openapi: {
@@ -58,13 +55,11 @@ export const billingRouter = router({
       const result = await billingService.getCurrentPlan(ctx.user.id);
       return {
         plan: serializePlanPublic(result.plan),
-        subscription: result.subscription
-          ? serializeSubscriptionPublic(result.subscription)
-          : null,
+        subscription: result.subscription ? serializeSubscriptionPublic(result.subscription) : null,
       };
     }),
 
-//get billing status of user
+  //get billing status of user
   getBillingStatus: protectedProcedure
     .meta({
       openapi: {
@@ -79,17 +74,13 @@ export const billingRouter = router({
       const status = await billingService.getBillingStatus(ctx.user.id);
       return {
         plan: serializePlanPublic(status.plan),
-        subscription: status.subscription
-          ? serializeSubscriptionPublic(status.subscription)
-          : null,
-        latestPayment: status.latestPayment
-          ? serializePaymentPublic(status.latestPayment)
-          : null,
+        subscription: status.subscription ? serializeSubscriptionPublic(status.subscription) : null,
+        latestPayment: status.latestPayment ? serializePaymentPublic(status.latestPayment) : null,
         razorpayKeyId: status.razorpayKeyId,
       };
     }),
 
-//create order
+  //create order
   createOrder: protectedProcedure
     .meta({
       openapi: {
@@ -116,7 +107,7 @@ export const billingRouter = router({
       };
     }),
 
-//verify payment
+  //verify payment
   verifyPayment: protectedProcedure
     .meta({
       openapi: {
@@ -142,7 +133,34 @@ export const billingRouter = router({
       };
     }),
 
-//create subscription
+  // verify subscription
+  verifySubscription: protectedProcedure
+    .meta({
+      openapi: {
+        method: "POST",
+        path: getPath("/verify-subscription"),
+        tags: TAGS,
+      },
+    })
+    .input(verifySubscriptionInputModel)
+    .output(verifySubscriptionOutputModel)
+    .mutation(async ({ input, ctx }) => {
+      await assertRateLimit({
+        key: `billing:verify-subscription:${ctx.user.id}`,
+        limit: 10,
+        windowMs: 60 * 60 * 1000,
+        message: "Too many verification attempts. Please wait before trying again.",
+      });
+
+      const result = await billingService.verifySubscription(ctx.user.id, input);
+
+      return {
+        subscription: serializeSubscriptionPublic(result.subscription),
+        signatureVerified: result.signatureVerified,
+      };
+    }),
+
+  //create subscription
   createSubscription: protectedProcedure
     .meta({
       openapi: {
@@ -169,7 +187,6 @@ export const billingRouter = router({
       };
     }),
 
-    
   cancelSubscription: protectedProcedure
     .meta({
       openapi: {

@@ -1,6 +1,8 @@
 import express from "express";
 import { logger } from "@repo/logger";
 import cors, { type CorsOptions } from "cors";
+import crypto from "node:crypto";
+import type { Request, Response } from "express";
 
 import * as trpcExpress from "@trpc/server/adapters/express";
 import { generateOpenApiDocument, createOpenApiExpressMiddleware } from "trpc-to-openapi";
@@ -71,6 +73,72 @@ app.use((req, res, next) => {
 });
 app.use(cors(corsOptions));
 app.use(cookieParser());
+
+// Razorpay sends the exact raw JSON body used to generate the signature.
+// Keep this route BEFORE express.json().
+app.post(
+  "/webhooks/razorpay",
+  express.raw({
+    type: "application/json",
+    limit: "1mb",
+  }),
+  async (req: Request, res: Response) => {
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    const signature = req.header("x-razorpay-signature");
+    const eventId = req.header("x-razorpay-event-id");
+
+    if (!webhookSecret) {
+      logger.error("Razorpay webhook secret is not configured");
+      return res.status(500).json({ message: "Webhook is not configured" });
+    }
+
+    if (!signature || !eventId || !Buffer.isBuffer(req.body)) {
+      return res.status(400).json({ message: "Invalid webhook request" });
+    }
+
+    const expected = crypto
+      .createHmac("sha256", webhookSecret)
+      .update(req.body)
+      .digest();
+
+    let received: Buffer;
+
+    try {
+      received = Buffer.from(signature, "hex");
+    } catch {
+      return res.status(400).json({ message: "Invalid signature format" });
+    }
+
+    if (
+      !/^[a-f0-9]{64}$/i.test(signature) ||
+      expected.length !== received.length ||
+      !crypto.timingSafeEqual(expected, received)
+    ) {
+      return res.status(401).json({ message: "Invalid webhook signature" });
+    }
+
+    let event: unknown;
+
+    try {
+      event = JSON.parse(req.body.toString("utf8"));
+    } catch {
+      return res.status(400).json({ message: "Invalid webhook JSON" });
+    }
+
+    try {
+      // Implement this in the billing service using your existing
+      // webhookEventsTable and subscriptionsTable.
+      await handleRazorpayWebhook({ eventId, event });
+
+      return res.status(200).json({ received: true });
+    } catch (error) {
+      logger.error("Failed to process Razorpay webhook", { error });
+
+      // A non-2xx response allows Razorpay to retry delivery.
+      return res.status(500).json({ message: "Webhook processing failed" });
+    }
+  },
+);
 app.use(express.json());
 
 app.get("/", (_req, res) => {

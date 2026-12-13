@@ -5,15 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { RouterOutputs } from "@repo/trpc/client";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import {
   BarChart3,
   Check,
@@ -65,7 +57,7 @@ import {
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { trpc } from "~/trpc/client";
 import { GlassPanel } from "./ui-blocks";
 import { getFormTheme } from "./themes";
@@ -79,6 +71,15 @@ const chartConfig = {
 
 const formsPageSize = 10;
 const responsesPageSize = 5;
+
+/* Shared class tokens so every panel speaks the same visual language */
+const eyebrowCls =
+  "text-[11px] font-medium tracking-wide text-emerald-700/70 dark:text-emerald-200/65";
+const innerCls =
+  "rounded-lg border border-emerald-900/10 bg-white/70 dark:border-white/10 dark:bg-white/[0.06]";
+const mutedCls = "text-emerald-900/60 dark:text-emerald-50/60";
+const scrollCls = "[scrollbar-width:thin]";
+const primaryBtnCls = "bg-emerald-300 text-emerald-950 hover:bg-emerald-200";
 
 function buildFormUrl(slug: string) {
   if (typeof window === "undefined") {
@@ -99,12 +100,14 @@ function escapeCsv(value: string | number | null | undefined) {
 }
 
 function getInitials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("") || "NM";
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "NM"
+  );
 }
 
 function getExpiryLabel(expiresAt?: string | null) {
@@ -144,6 +147,18 @@ type DashboardTab = "overview" | "forms" | "responses" | "share";
 type VisibilityTab = "unlisted" | "public";
 type UserForm = RouterOutputs["form"]["getAllFormsByUserId"][number];
 
+const navItems: {
+  id: DashboardTab;
+  label: string;
+  hint: string;
+  icon: typeof FileText;
+}[] = [
+  { id: "overview", label: "Overview", hint: "Your forms at a glance", icon: BarChart3 },
+  { id: "forms", label: "Forms", hint: "Manage, publish and delete", icon: FileText },
+  { id: "responses", label: "Responses", hint: "Analyze and export answers", icon: MessageSquare },
+  { id: "share", label: "Share", hint: "Links and QR codes", icon: Link2 },
+];
+
 export function FunctionalDashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -175,14 +190,14 @@ export function FunctionalDashboard() {
 
   const activeForm = forms.find((form) => form.id === activeFormId) ?? forms[0];
   const publicForms = useMemo(() => forms.filter((form) => form.visibility === "public"), [forms]);
-  const unlistedForms = useMemo(() => forms.filter((form) => form.visibility === "unlisted"), [forms]);
+  const unlistedForms = useMemo(
+    () => forms.filter((form) => form.visibility === "unlisted"),
+    [forms],
+  );
   const publishedUnlistedForms = useMemo(
     () =>
       forms.filter(
-        (form) =>
-          form.visibility === "unlisted" &&
-          form.status === "published" &&
-          form.isPublished,
+        (form) => form.visibility === "unlisted" && form.status === "published" && form.isPublished,
       ),
     [forms],
   );
@@ -191,21 +206,23 @@ export function FunctionalDashboard() {
     const theme = getFormTheme(form.theme);
     const publishState = form.isPublished ? "published live" : "draft unpublished";
 
-    return normalizeSearchText([
-      form.title,
-      form.slug,
-      form.description,
-      form.status,
-      form.visibility,
-      publishState,
-      theme.label,
-      theme.description,
-      `${form.responseCount} response responses`,
-      getExpiryLabel(form.expiresAt),
-      formatDate(form.expiresAt),
-      formatDate(form.createdAt),
-      formatDate(form.updatedAt),
-    ].join(" "));
+    return normalizeSearchText(
+      [
+        form.title,
+        form.slug,
+        form.description,
+        form.status,
+        form.visibility,
+        publishState,
+        theme.label,
+        theme.description,
+        `${form.responseCount} response responses`,
+        getExpiryLabel(form.expiresAt),
+        formatDate(form.expiresAt),
+        formatDate(form.createdAt),
+        formatDate(form.updatedAt),
+      ].join(" "),
+    );
   };
   const matchesSearch = (form: UserForm, search: string) => {
     const query = normalizeSearchText(search);
@@ -305,7 +322,7 @@ export function FunctionalDashboard() {
   const formBars = useMemo(
     () =>
       forms.slice(0, 8).map((form) => ({
-        title: form.title.length > 16 ? `${form.title.slice(0, 16)}...` : form.title,
+        title: form.title.length > 12 ? `${form.title.slice(0, 12)}…` : form.title,
         responses: form.responseCount,
       })),
     [forms],
@@ -333,11 +350,45 @@ export function FunctionalDashboard() {
     }
   }, [responsesPage, totalResponsePages]);
 
-  const stats = [
-    { label: "Live forms", value: forms.length, icon: FileText },
-    { label: "Responses", value: forms.reduce((sum, form) => sum + form.responseCount, 0), icon: MessageSquare },
-    { label: "Published", value: forms.filter((form) => form.isPublished).length, icon: Send },
-    { label: "Unlisted links", value: publishedUnlistedForms.length, icon: Link2 },
+  const totalResponses = forms.reduce((sum, form) => sum + form.responseCount, 0);
+  const publishedCount = forms.filter((form) => form.isPublished).length;
+  const stats: {
+    label: string;
+    value: number;
+    hint: string;
+    icon: typeof FileText;
+    tab: DashboardTab;
+  }[] = [
+    {
+      label: "Total forms",
+      value: forms.length,
+      hint: `${publicForms.length} public · ${unlistedForms.length} unlisted`,
+      icon: FileText,
+      tab: "forms",
+    },
+    {
+      label: "Responses",
+      value: totalResponses,
+      hint: forms.length
+        ? `${(totalResponses / forms.length).toFixed(1)} avg per form`
+        : "No forms yet",
+      icon: MessageSquare,
+      tab: "responses",
+    },
+    {
+      label: "Published",
+      value: publishedCount,
+      hint: `${forms.length - publishedCount} still in draft`,
+      icon: Send,
+      tab: "forms",
+    },
+    {
+      label: "Unlisted links",
+      value: publishedUnlistedForms.length,
+      hint: "Ready to share",
+      icon: Link2,
+      tab: "share",
+    },
   ];
 
   async function copyFormLink(form: UserForm) {
@@ -433,9 +484,7 @@ export function FunctionalDashboard() {
         ...details.fields.map((field) => answers.get(field.id) ?? ""),
       ];
     });
-    const csv = [headers, ...rows]
-      .map((row) => row.map(escapeCsv).join(","))
-      .join("\n");
+    const csv = [headers, ...rows].map((row) => row.map(escapeCsv).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -449,13 +498,118 @@ export function FunctionalDashboard() {
     });
   }
 
+  /* ---------- Small reusable pieces ---------- */
+
+  /* Panels carry no titles: the sidebar already says where you are. Only actions remain. */
+  function renderPanelHeader(action?: React.ReactNode) {
+    if (!action) return null;
+    return <div className="flex shrink-0 items-center justify-end">{action}</div>;
+  }
+
+  function renderQrPopover(form: UserForm, withLabel = false) {
+    return (
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            aria-label={`Show QR code for ${form.title}`}
+            className={withLabel ? "nm-button-glass" : "nm-button-glass size-8"}
+            size={withLabel ? "default" : "icon"}
+            title="QR code"
+            type="button"
+            variant="outline"
+          >
+            <QrCode className="size-4" />
+            {withLabel && "QR"}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="w-72 border-emerald-900/10 bg-white/96 p-4 text-emerald-950 shadow-2xl dark:border-white/10 dark:bg-[#07140d]/96 dark:text-emerald-50"
+        >
+          <p className="font-semibold">Share QR code</p>
+          <p className="mt-1 break-all text-xs text-emerald-900/56 dark:text-emerald-50/56">
+            {buildFormUrl(form.slug)}
+          </p>
+          <object
+            aria-label={`QR code for ${form.title}`}
+            className="mx-auto mt-4 size-48 rounded-lg border border-emerald-900/10 bg-white p-2"
+            data={buildQrCodeUrl(form.slug)}
+            type="image/png"
+          >
+            <a className="text-sm text-emerald-700" href={buildQrCodeUrl(form.slug)}>
+              Open QR code
+            </a>
+          </object>
+        </PopoverContent>
+      </Popover>
+    );
+  }
+
+  function renderStatusPill(form: UserForm) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+          form.isPublished
+            ? "border-emerald-500/30 bg-emerald-300/20 text-emerald-800 dark:text-emerald-100"
+            : "border-emerald-900/10 bg-white/60 text-emerald-900/60 dark:border-white/10 dark:bg-white/[0.06] dark:text-emerald-50/60"
+        }`}
+      >
+        <span
+          className={`size-1.5 rounded-full ${form.isPublished ? "bg-emerald-500" : "bg-emerald-900/30 dark:bg-emerald-50/30"}`}
+        />
+        {form.isPublished ? "Live" : "Draft"}
+      </span>
+    );
+  }
+
+  /* Compact row used on the Overview "Recently updated" list */
+  function renderRecentFormRow(form: UserForm) {
+    const theme = getFormTheme(form.theme);
+    const ThemeIcon = theme.icon;
+    const isExpired = getExpiryLabel(form.expiresAt) === "Expired";
+
+    return (
+      <button
+        className="group flex w-full items-center gap-3 rounded-lg border border-emerald-900/10 bg-white/70 px-3 py-2 text-left transition hover:border-emerald-500/40 hover:bg-white/90 dark:border-white/10 dark:bg-white/[0.06] dark:hover:border-emerald-300/35 dark:hover:bg-white/[0.09]"
+        key={form.id}
+        onClick={() => {
+          setActiveFormId(form.id);
+          setVisibilityTab(form.visibility);
+          setActiveTab("forms");
+        }}
+        type="button"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-300/16 text-emerald-700 dark:text-emerald-200">
+          <ThemeIcon className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-emerald-950 dark:text-white">
+            {form.title}
+          </span>
+          <span
+            className={`block truncate text-xs ${isExpired ? "text-red-600 dark:text-red-200" : "text-emerald-900/55 dark:text-emerald-50/55"}`}
+          >
+            {form.responseCount} responses · {getExpiryLabel(form.expiresAt)}
+          </span>
+        </span>
+        <span className="hidden sm:block">{renderStatusPill(form)}</span>
+        <ChevronRight className="size-4 shrink-0 text-emerald-900/30 transition group-hover:translate-x-0.5 group-hover:text-emerald-700 dark:text-emerald-50/30 dark:group-hover:text-emerald-200" />
+      </button>
+    );
+  }
+
+  const formsGridCols =
+    "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.7fr)_minmax(0,0.6fr)_minmax(0,0.7fr)_minmax(0,0.9fr)_auto]";
+
+  /* Full row used on the Forms tab: every action lives in one icon cluster */
   function renderFormRow(form: UserForm) {
     const theme = getFormTheme(form.theme);
     const isActive = activeForm?.id === form.id;
+    const isExpired = getExpiryLabel(form.expiresAt) === "Expired";
 
     return (
       <div
-        className={`grid gap-3 rounded-lg border p-3 transition lg:grid-cols-[1.4fr_0.75fr_0.8fr_0.8fr_0.9fr_auto] lg:items-center ${
+        className={`grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-lg border p-3 transition ${formsGridCols} ${
           isActive
             ? "border-emerald-500/45 bg-emerald-300/16 dark:border-emerald-300/45 dark:bg-emerald-300/10"
             : "border-emerald-900/10 bg-white/70 dark:border-white/10 dark:bg-white/[0.06]"
@@ -463,117 +617,298 @@ export function FunctionalDashboard() {
         key={form.id}
       >
         <button
-          className="min-w-0 text-left"
+          className="col-span-2 min-w-0 text-left lg:col-span-1"
           onClick={() => setActiveFormId(form.id)}
           type="button"
         >
-          <p className="truncate font-semibold text-emerald-950 dark:text-white">{form.title}</p>
-          <p className="mt-1 truncate text-xs text-emerald-900/55 dark:text-emerald-50/55">{form.slug}</p>
+          <p className="truncate text-sm font-semibold text-emerald-950 dark:text-white">
+            {form.title}
+          </p>
+          <p className="truncate text-xs text-emerald-900/55 dark:text-emerald-50/55">
+            {form.slug}
+          </p>
         </button>
-        <p className="text-sm text-emerald-900/70 dark:text-emerald-50/70">{theme.label}</p>
-        <p className="text-sm capitalize text-emerald-900/70 dark:text-emerald-50/70">{form.status}</p>
-        <p className="text-sm text-emerald-900/70 dark:text-emerald-50/70">{form.responseCount} responses</p>
-        <div>
-          <p className={`text-sm ${getExpiryLabel(form.expiresAt) === "Expired" ? "text-red-600 dark:text-red-200" : "text-emerald-900/70 dark:text-emerald-50/70"}`}>
+        <p className="truncate text-sm text-emerald-900/70 dark:text-emerald-50/70">
+          {theme.label}
+        </p>
+        <div>{renderStatusPill(form)}</div>
+        <p className="text-sm text-emerald-900/70 dark:text-emerald-50/70">
+          {form.responseCount} responses
+        </p>
+        <div className="min-w-0">
+          <p
+            className={`truncate text-sm ${isExpired ? "text-red-600 dark:text-red-200" : "text-emerald-900/70 dark:text-emerald-50/70"}`}
+          >
             {getExpiryLabel(form.expiresAt)}
           </p>
-          <p className="mt-1 text-xs text-emerald-900/45 dark:text-emerald-50/45">{formatDate(form.expiresAt)}</p>
+          <p className="truncate text-xs text-emerald-900/45 dark:text-emerald-50/45">
+            {formatDate(form.expiresAt)}
+          </p>
         </div>
-        <div className="flex flex-wrap justify-start gap-2 lg:justify-end">
-          <Button className="nm-button-glass" onClick={() => void copyFormLink(form)} size="icon" type="button" variant="outline">
+        <div className="col-span-2 flex flex-wrap items-center gap-1.5 lg:col-span-1 lg:justify-end">
+          <Button
+            aria-label="Copy link"
+            className="nm-button-glass size-8"
+            onClick={() => void copyFormLink(form)}
+            size="icon"
+            title="Copy link"
+            type="button"
+            variant="outline"
+          >
             <Copy className="size-4" />
           </Button>
-          <Button className="nm-button-glass" asChild size="icon" variant="outline">
+          <Button
+            aria-label="Open form"
+            className="nm-button-glass size-8"
+            asChild
+            size="icon"
+            title="Open form"
+            variant="outline"
+          >
             <Link href={`/form/${form.slug}`}>
               <Eye className="size-4" />
             </Link>
           </Button>
-          <Button className="nm-button-glass" asChild size="icon" variant="outline">
+          <Button
+            aria-label="Edit in builder"
+            className="nm-button-glass size-8"
+            asChild
+            size="icon"
+            title="Edit in builder"
+            variant="outline"
+          >
             <Link href={`/builder?formId=${form.id}`}>
               <Pencil className="size-4" />
             </Link>
           </Button>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                aria-label={`Show QR code for ${form.title}`}
-                className="nm-button-glass"
-                size="icon"
-                type="button"
-                variant="outline"
-              >
-                <QrCode className="size-4" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              className="w-72 border-emerald-900/10 bg-white/96 p-4 text-emerald-950 shadow-2xl dark:border-white/10 dark:bg-[#07140d]/96 dark:text-emerald-50"
+          {renderQrPopover(form)}
+          <span className="mx-1 hidden h-5 w-px bg-emerald-900/10 dark:bg-white/10 lg:block" />
+          {form.isPublished ? (
+            <Button
+              aria-label="Unpublish"
+              className="nm-button-glass size-8"
+              disabled={publishForm.isPending}
+              onClick={() => void unpublishSelectedForm(form)}
+              size="icon"
+              title="Unpublish"
+              type="button"
+              variant="outline"
             >
-              <p className="font-semibold">Share QR code</p>
-              <p className="mt-1 break-all text-xs text-emerald-900/56 dark:text-emerald-50/56">{buildFormUrl(form.slug)}</p>
-              <object
-                aria-label={`QR code for ${form.title}`}
-                className="mx-auto mt-4 size-48 rounded-lg border border-emerald-900/10 bg-white p-2"
-                data={buildQrCodeUrl(form.slug)}
-                type="image/png"
-              >
-                <a className="text-sm text-emerald-700" href={buildQrCodeUrl(form.slug)}>
-                  Open QR code
-                </a>
-              </object>
-            </PopoverContent>
-          </Popover>
+              <Send className="size-4" />
+            </Button>
+          ) : (
+            <Button
+              aria-label="Publish"
+              className={`size-8 ${primaryBtnCls}`}
+              disabled={publishForm.isPending}
+              onClick={() => void publishSelectedForm(form)}
+              size="icon"
+              title="Publish"
+              type="button"
+            >
+              <Send className="size-4" />
+            </Button>
+          )}
+          <Button
+            aria-label="Delete form"
+            className="size-8 border-red-300/30 bg-red-500/10 text-red-700 hover:bg-red-500/15 dark:text-red-100"
+            disabled={deleteForm.isPending}
+            onClick={() => setFormPendingDelete(form)}
+            size="icon"
+            title="Delete form"
+            type="button"
+            variant="outline"
+          >
+            <Trash2 className="size-4" />
+          </Button>
         </div>
       </div>
     );
   }
 
-  function renderRecentFormCard(form: UserForm) {
-    const theme = getFormTheme(form.theme);
-    const ThemeIcon = theme.icon;
-    const isExpired = getExpiryLabel(form.expiresAt) === "Expired";
-
+  function renderSearchInput(
+    value: string,
+    onChange: (next: string) => void,
+    placeholder: string,
+    className = "",
+  ) {
     return (
-      <button
-        className="group rounded-lg border border-emerald-900/10 bg-white/74 p-4 text-left transition hover:border-emerald-500/35 hover:bg-white/90 dark:border-white/10 dark:bg-white/[0.06] dark:hover:border-emerald-300/35 dark:hover:bg-white/[0.09]"
-        key={form.id}
-        onClick={() => {
-          setActiveFormId(form.id);
-          setActiveTab("forms");
-          setVisibilityTab(form.visibility);
-        }}
-        type="button"
+      <div
+        className={`flex min-w-0 items-center gap-2 rounded-lg border border-emerald-900/10 bg-white/72 px-3 dark:border-white/10 dark:bg-white/[0.06] ${className}`}
       >
-        <div className="flex items-start gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-emerald-300/16 text-emerald-700 dark:text-emerald-200">
-            <ThemeIcon className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate text-base font-semibold text-emerald-950 dark:text-white">
-                {form.title}
-              </h3>
-              <span className="rounded-full border border-emerald-900/10 bg-emerald-50 px-2.5 py-1 text-[11px] capitalize text-emerald-900/62 dark:border-white/10 dark:bg-black/20 dark:text-emerald-50/62">
-                {form.visibility}
-              </span>
-            </div>
-            <p className="mt-1 truncate text-sm text-emerald-900/56 dark:text-emerald-50/56">
-              {theme.label} - {form.responseCount} responses
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-              <span className={isExpired ? "text-red-600 dark:text-red-200" : "text-emerald-700 dark:text-emerald-200"}>
-                {getExpiryLabel(form.expiresAt)}
-              </span>
-              <span className="text-emerald-900/32 dark:text-emerald-50/32">/</span>
-              <span className="text-emerald-900/50 dark:text-emerald-50/50">
-                Updated {formatDate(form.updatedAt)}
-              </span>
-            </div>
-          </div>
-        </div>
-      </button>
+        <Search className="size-4 shrink-0 text-emerald-700/60 dark:text-emerald-200/60" />
+        <input
+          className="min-h-10 min-w-0 flex-1 bg-transparent text-sm text-emerald-950 outline-none placeholder:text-emerald-900/42 dark:text-white dark:placeholder:text-emerald-50/42"
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          value={value}
+        />
+        {value && (
+          <Button
+            className="h-7 px-2 text-xs"
+            onClick={() => onChange("")}
+            type="button"
+            variant="ghost"
+          >
+            Clear
+          </Button>
+        )}
+      </div>
     );
   }
+
+  function renderPager(
+    page: number,
+    totalPages: number,
+    label: string,
+    onChange: (updater: (page: number) => number) => void,
+  ) {
+    return (
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-emerald-900/10 pt-3 dark:border-white/10">
+        <p className={`text-xs ${mutedCls}`}>{label}</p>
+        <div className="flex gap-2">
+          <Button
+            className="nm-button-glass h-8"
+            disabled={page <= 1}
+            onClick={() => onChange((current) => Math.max(1, current - 1))}
+            size="sm"
+            variant="outline"
+          >
+            <ChevronLeft className="size-4" />
+            Previous
+          </Button>
+          <Button
+            className="nm-button-glass h-8"
+            disabled={page >= totalPages}
+            onClick={() => onChange((current) => Math.min(totalPages, current + 1))}
+            size="sm"
+            variant="outline"
+          >
+            Next
+            <ChevronRight className="size-4" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  function renderUserMenu(variant: "sidebar" | "header") {
+    if (!me.data) return null;
+    const user = me.data;
+
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          {variant === "sidebar" ? (
+            <button
+              className="flex w-full items-center gap-3 rounded-lg border border-emerald-900/10 bg-white/70 p-2 text-left transition hover:border-emerald-500/40 dark:border-white/10 dark:bg-white/[0.06] md:justify-center xl:justify-start"
+              type="button"
+            >
+              <Avatar className="size-9 shrink-0">
+                <AvatarImage src={user.profileImageUrl ?? undefined} alt={user.fullName} />
+                <AvatarFallback className="bg-emerald-300 text-xs font-semibold text-emerald-950">
+                  {getInitials(user.fullName)}
+                </AvatarFallback>
+              </Avatar>
+              <span className="hidden min-w-0 flex-1 xl:block">
+                <span className="block truncate text-sm font-semibold">{user.fullName}</span>
+                <span className="block truncate text-xs text-emerald-900/55 dark:text-emerald-50/55">
+                  {user.email}
+                </span>
+              </span>
+              <ChevronsUpDown className="hidden size-4 shrink-0 opacity-50 xl:block" />
+            </button>
+          ) : (
+            <button
+              className="rounded-full border border-emerald-900/10 bg-white/70 p-0.5 transition hover:border-emerald-500/40 dark:border-white/10 dark:bg-white/[0.08]"
+              type="button"
+            >
+              <Avatar className="size-9">
+                <AvatarImage src={user.profileImageUrl ?? undefined} alt={user.fullName} />
+                <AvatarFallback className="bg-emerald-300 text-xs font-semibold text-emerald-950">
+                  {getInitials(user.fullName)}
+                </AvatarFallback>
+              </Avatar>
+            </button>
+          )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align={variant === "sidebar" ? "start" : "end"}
+          side={variant === "sidebar" ? "right" : "bottom"}
+          className="w-72 border-emerald-900/10 bg-white/95 p-2 text-emerald-950 shadow-2xl shadow-emerald-950/10 backdrop-blur-xl dark:border-white/10 dark:bg-[#07140d]/95 dark:text-emerald-50"
+        >
+          <DropdownMenuLabel className="p-2">
+            <div className="flex items-center gap-3">
+              <Avatar className="size-10">
+                <AvatarImage src={user.profileImageUrl ?? undefined} alt={user.fullName} />
+                <AvatarFallback className="bg-emerald-300 font-semibold text-emerald-950">
+                  {getInitials(user.fullName)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{user.fullName}</p>
+                <p className="flex items-center gap-1 truncate text-xs font-normal text-emerald-900/58 dark:text-emerald-50/58">
+                  <Mail className="size-3 shrink-0" />
+                  <span className="truncate">{user.email}</span>
+                </p>
+              </div>
+            </div>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild className="cursor-pointer gap-3 p-2.5">
+            <Link href="/profile">
+              <UserRound className="size-4 text-emerald-600 dark:text-emerald-200" />
+              Profile
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="cursor-pointer gap-3 p-2.5 text-red-700 focus:bg-red-50 focus:text-red-800 dark:text-red-200 dark:focus:bg-red-500/12 dark:focus:text-red-100"
+            disabled={logout.isPending}
+            onClick={() => logout.mutate()}
+          >
+            {logout.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <LogOut className="size-4" />
+            )}
+            Logout
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
+  /* ---------- Charts (shared between Overview and Responses) ---------- */
+
+  const trendChart = (
+    <ChartContainer className="aspect-auto h-full w-full" config={chartConfig}>
+      <LineChart
+        data={responseTrend.length ? responseTrend : [{ day: "No data", responses: 0 }]}
+        margin={{ left: -16, right: 8, top: 8 }}
+      >
+        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+        <XAxis dataKey="day" tickLine={false} axisLine={false} />
+        <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+        <ChartTooltip content={<ChartTooltipContent />} />
+        <Line dataKey="responses" stroke="var(--color-responses)" strokeWidth={3} type="monotone" />
+      </LineChart>
+    </ChartContainer>
+  );
+
+  const csvButton = (
+    <Button
+      className="nm-button-glass h-8 shrink-0"
+      disabled={!responseDetails?.responses.length}
+      onClick={exportCsv}
+      size="sm"
+      variant="outline"
+    >
+      <Download className="size-4" />
+      CSV
+    </Button>
+  );
+
+  /* ---------- Guards ---------- */
 
   if (me.isLoading) {
     return (
@@ -586,660 +921,501 @@ export function FunctionalDashboard() {
   if (!me.data) {
     return (
       <GlassPanel className="p-6">
-        <p className="text-sm text-emerald-900/72 dark:text-emerald-50/72">Sign in to open your protected dashboard.</p>
+        <p className="text-sm text-emerald-900/72 dark:text-emerald-50/72">
+          Sign in to open your protected dashboard.
+        </p>
       </GlassPanel>
     );
   }
 
+  /* ---------- Layout ----------
+     fixed inset-0  -> the dashboard owns the viewport, the page itself never scrolls.
+     Mobile  : content on top (scrolls inside its own area), glass tab bar at the bottom (thumb reach).
+     md      : slim icon-only glass sidebar on the left.
+     xl      : full sidebar with labels, counts and user card.
+  */
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-6">
-      <GlassPanel className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <Link className="group flex items-center gap-3" href="/">
-            <span className="flex size-11 items-center justify-center rounded-lg border border-emerald-300/25 bg-emerald-300/16 shadow-[0_0_28px_rgba(74,222,128,0.22)]">
-              <Leaf className="size-5 text-emerald-600 transition-transform group-hover:rotate-12 dark:text-emerald-200" />
-            </span>
-            <div>
-              <p className="font-semibold text-emerald-950 dark:text-white">NM Forms</p>
-              <p className="text-xs text-emerald-900/55 dark:text-emerald-50/55">Dashboard</p>
-            </div>
-          </Link>
+    <div className="fixed inset-0 flex flex-col-reverse gap-3 p-3 md:flex-row">
+      {/* ===== Left glass navigation ===== */}
+      <GlassPanel className="flex shrink-0 items-center md:w-[76px] md:flex-col md:items-stretch md:p-3 xl:w-64"> 
+        <Link
+          className="hidden items-center justify-center md:flex"
+          href="/"
+          aria-label="NM Forms home"
+        >
+          <span className="hidden h-24 w-full items-center justify-center xl:flex">
+            <img
+              src="/Forest_form_text_dark_mode-removebg-preview.png"
+              alt="NM Forms"
+              className="h-full w-full scale-[1.6] object-contain"
+            />
+          </span>
+        </Link>
 
-          <div className="flex items-center gap-3">
-            <Button className="bg-emerald-300 text-emerald-950 hover:bg-emerald-200" asChild>
+        <Button asChild className={`${primaryBtnCls} mt-4 hidden h-11 w-full md:inline-flex`}>
+          <Link href="/builder?new=1" title="New form">
+            <Plus className="size-5" />
+            <span className="md:sr-only xl:not-sr-only">New form</span>
+          </Link>
+        </Button>
+
+        <nav
+          aria-label="Dashboard sections"
+          className="flex flex-1 items-center justify-around gap-1 p-1.5 md:mt-4 md:flex-col md:items-stretch md:justify-start md:gap-1.5 md:p-0"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.id === activeTab;
+            const count =
+              item.id === "forms"
+                ? forms.length
+                : item.id === "share"
+                  ? publishedUnlistedForms.length
+                  : null;
+
+            return (
+              <button
+                aria-current={isActive ? "page" : undefined}
+                className={`relative flex flex-1 flex-col items-center gap-1 rounded-lg px-2 py-2 text-[11px] font-medium transition md:flex-none md:flex-row md:justify-center md:py-3 xl:justify-start xl:gap-3 xl:px-3 xl:text-sm ${
+                  isActive
+                    ? "bg-emerald-300/25 text-emerald-950 dark:bg-emerald-300/15 dark:text-emerald-100"
+                    : "text-emerald-900/65 hover:bg-emerald-50 dark:text-emerald-50/65 dark:hover:bg-white/[0.06]"
+                }`}
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                title={item.label}
+                type="button"
+              >
+                {isActive && (
+                  <span className="absolute -left-3 top-1/2 hidden h-6 w-1 -translate-y-1/2 rounded-r-full bg-emerald-500 md:block" />
+                )}
+                <Icon className="size-5 shrink-0" />
+                <span className="md:sr-only xl:not-sr-only">{item.label}</span>
+                {count !== null && (
+                  <span className="ml-auto hidden rounded-full bg-emerald-900/8 px-2 py-0.5 text-[11px] xl:inline dark:bg-white/10">
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="hidden md:block">{renderUserMenu("sidebar")}</div>
+      </GlassPanel>
+
+      {/* ===== Main column ===== */}
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+        <header className="flex shrink-0 items-center justify-between gap-3 px-1 md:hidden">
+          <Link className="flex h-12 min-w-0 items-center" href="/" aria-label="NM Forms home">
+            <img
+              src="/Forest_form_text_dark_mode-removebg-preview.png"
+              alt="NM Forms"
+              className="ml-3 h-full w-auto max-w-[160px] origin-left scale-150 object-contain"
+            />
+          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button className={primaryBtnCls} asChild>
               <Link href="/builder?new=1">
                 <Plus className="size-4" />
                 New form
               </Link>
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className="rounded-full border border-emerald-900/10 bg-white/70 p-1 transition hover:border-emerald-500/40 dark:border-white/10 dark:bg-white/[0.08]"
-                  type="button"
-                >
-                  <Avatar className="size-10">
-                    <AvatarImage src={me.data.profileImageUrl ?? undefined} alt={me.data.fullName} />
-                    <AvatarFallback className="bg-emerald-300 text-sm font-semibold text-emerald-950">
-                      {getInitials(me.data.fullName)}
-                    </AvatarFallback>
-                  </Avatar>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-80 border-emerald-900/10 bg-white/95 p-2 text-emerald-950 shadow-2xl shadow-emerald-950/10 backdrop-blur-xl dark:border-white/10 dark:bg-[#07140d]/95 dark:text-emerald-50"
-              >
-                <DropdownMenuLabel className="p-3">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="size-12">
-                      <AvatarImage src={me.data.profileImageUrl ?? undefined} alt={me.data.fullName} />
-                      <AvatarFallback className="bg-emerald-300 font-semibold text-emerald-950">
-                        {getInitials(me.data.fullName)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="truncate text-base font-semibold">{me.data.fullName}</p>
-                      <p className="truncate text-xs font-normal text-emerald-900/58 dark:text-emerald-50/58">{me.data.email}</p>
-                    </div>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <div className="grid gap-2 p-3 text-sm">
-                  <Link
-                    className="flex items-center gap-3 rounded-lg bg-emerald-50/80 p-3 transition hover:bg-emerald-100 dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
-                    href="/profile"
+            {renderUserMenu("header")}
+          </div>
+        </header>
+
+        {/* Mobile: this area scrolls. lg+: everything fits, only inner lists scroll. */}
+        <div className={`min-h-0 flex-1 overflow-y-auto lg:overflow-hidden ${scrollCls}`}>
+          {/* ===== OVERVIEW ===== */}
+          {activeTab === "overview" && (
+            <div className="grid gap-3 lg:h-full lg:grid-rows-[auto_minmax(0,1fr)]">
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                {stats.map((stat) => {
+                  const Icon = stat.icon;
+                  return (
+                    <GlassPanel
+                      className="transition hover:ring-1 hover:ring-emerald-400/40"
+                      key={stat.label}
+                    >
+                      <button
+                        className="group flex h-full w-full flex-col justify-between gap-5 rounded-xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 sm:min-h-[140px] sm:p-5 xl:min-h-[156px] xl:p-6"
+                        onClick={() => setActiveTab(stat.tab)}
+                        type="button"
+                      >
+                        <span className="flex items-center justify-between">
+                          <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-300/20 text-emerald-600 sm:size-12 dark:text-emerald-200">
+                            <Icon className="size-5 sm:size-6" />
+                          </span>
+                          <ChevronRight className="size-4 text-emerald-900/30 transition group-hover:translate-x-0.5 group-hover:text-emerald-700 dark:text-emerald-50/30 dark:group-hover:text-emerald-200" />
+                        </span>
+                        <span className="block">
+                          <span className="block text-4xl font-semibold leading-none tabular-nums xl:text-5xl">
+                            {stat.value}
+                          </span>
+                          <span className="mt-2 block text-sm font-medium text-emerald-950 dark:text-white">
+                            {stat.label}
+                          </span>
+                          <span className={`mt-0.5 block truncate text-xs ${mutedCls}`}>
+                            {stat.hint}
+                          </span>
+                        </span>
+                      </button>
+                    </GlassPanel>
+                  );
+                })}
+              </div>
+
+              <div className="grid gap-3 lg:min-h-0 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+                <GlassPanel className="flex flex-col gap-3 p-4 lg:min-h-0">
+                  <div
+                    className={`grid flex-1 content-start gap-2 lg:min-h-0 lg:overflow-y-auto ${scrollCls}`}
                   >
-                    <UserRound className="size-4 text-emerald-600 dark:text-emerald-200" />
-                    <div>
-                      <p className="font-medium">Profile</p>
-                      <p className="text-xs text-emerald-900/56 dark:text-emerald-50/56">Personal workspace owner</p>
-                    </div>
-                  </Link>
-                  <div className="flex items-center gap-3 rounded-lg bg-emerald-50/80 p-3 dark:bg-white/[0.06]">
-                    <Mail className="size-4 text-emerald-600 dark:text-emerald-200" />
-                    <div className="min-w-0">
-                      <p className="font-medium">Email</p>
-                      <p className="truncate text-xs text-emerald-900/56 dark:text-emerald-50/56">{me.data.email}</p>
-                    </div>
+                    {recentForms.length ? (
+                      recentForms.map((form) => renderRecentFormRow(form))
+                    ) : (
+                      <p className={`${innerCls} p-4 text-sm ${mutedCls}`}>
+                        You have no forms yet. Create your first form to see it here.
+                      </p>
+                    )}
                   </div>
-                  <div className="flex items-center gap-3 rounded-lg bg-emerald-50/80 p-3 dark:bg-white/[0.06]">
-                    <FileText className="size-4 text-emerald-600 dark:text-emerald-200" />
-                    <div>
-                      <p className="font-medium">Forms created</p>
-                      <p className="text-xs text-emerald-900/56 dark:text-emerald-50/56">{forms.length} total forms</p>
-                    </div>
-                  </div>
-                </div>
-                <DropdownMenuItem
-                  className="cursor-pointer text-red-700 focus:bg-red-50 focus:text-red-800 dark:text-red-200 dark:focus:bg-red-500/12 dark:focus:text-red-100"
-                  disabled={logout.isPending}
-                  onClick={() => logout.mutate()}
-                >
-                  {logout.isPending ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
-                  Logout
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-      </GlassPanel>
-
-      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as DashboardTab)}>
-        <TabsList className="mx-auto grid h-auto w-full max-w-2xl grid-cols-4 bg-emerald-50/80 p-1 dark:bg-white/[0.06]">
-          <TabsTrigger value="overview">
-            <BarChart3 className="size-4" />
-            Overview
-          </TabsTrigger>
-          <TabsTrigger value="forms">
-            <FileText className="size-4" />
-            Forms
-          </TabsTrigger>
-          <TabsTrigger value="responses">
-            <MessageSquare className="size-4" />
-            Responses
-          </TabsTrigger>
-          <TabsTrigger value="share">
-            <Link2 className="size-4" />
-            Share
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="mt-6 grid gap-6">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {stats.map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <GlassPanel className="p-5" key={stat.label}>
-                  <Icon className="mb-5 size-6 text-emerald-500 dark:text-emerald-200" />
-                  <p className="text-sm text-emerald-900/60 dark:text-emerald-50/60">{stat.label}</p>
-                  <p className="mt-2 text-3xl font-semibold">{stat.value}</p>
-                </GlassPanel>
-              );
-            })}
-          </div>
-
-          <div className="grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
-            <GlassPanel className="p-5">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-emerald-700/70 dark:text-emerald-200/65">Forms</p>
-                  <h2 className="mt-1 text-2xl font-semibold">Recently updated</h2>
-                </div>
-                <Button className="nm-button-glass" onClick={() => setActiveTab("forms")} variant="outline">
-                  View all
-                </Button>
-              </div>
-              <div className="grid gap-3">
-                {recentForms.length ? (
-                  recentForms.map((form) => renderRecentFormCard(form))
-                ) : (
-                  <p className="rounded-lg border border-emerald-900/10 bg-white/70 p-4 text-sm text-emerald-900/62 dark:border-white/10 dark:bg-white/[0.06] dark:text-emerald-50/62">
-                    Create your first form to see it here.
-                  </p>
-                )}
-              </div>
-            </GlassPanel>
-
-            <GlassPanel className="p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-emerald-700/70 dark:text-emerald-200/65">Response analysis</p>
-                  <h2 className="mt-1 text-2xl font-semibold">Submission trend</h2>
-                </div>
-                <Button
-                  className="nm-button-glass"
-                  disabled={!responseDetailsQuery.data?.responses.length}
-                  onClick={exportCsv}
-                  variant="outline"
-                >
-                  <Download className="size-4" />
-                  CSV
-                </Button>
-              </div>
-              <ChartContainer className="h-[280px] w-full" config={chartConfig}>
-                <LineChart data={responseTrend.length ? responseTrend : [{ day: "No data", responses: 0 }]}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="day" tickLine={false} axisLine={false} />
-                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Line dataKey="responses" stroke="var(--color-responses)" strokeWidth={3} type="monotone" />
-                </LineChart>
-              </ChartContainer>
-            </GlassPanel>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="forms" className="mt-6">
-          <GlassPanel className="p-5">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-emerald-700/70 dark:text-emerald-200/65">Forms</p>
-                <h2 className="mt-1 text-2xl font-semibold">All created forms</h2>
-                <p className="mt-1 text-sm text-emerald-900/56 dark:text-emerald-50/56">Showing 10 forms per page.</p>
-              </div>
-              {formsQuery.isFetching && <Loader2 className="size-5 animate-spin text-emerald-500 dark:text-emerald-200" />}
-            </div>
-
-            <div className="mb-4 grid gap-2">
-              <div className="flex items-center gap-3 rounded-lg border border-emerald-900/10 bg-white/72 px-3 dark:border-white/10 dark:bg-white/[0.06]">
-                <Search className="size-4 shrink-0 text-emerald-700/60 dark:text-emerald-200/60" />
-                <input
-                  className="min-h-11 flex-1 bg-transparent text-sm text-emerald-950 outline-none placeholder:text-emerald-900/42 dark:text-white dark:placeholder:text-emerald-50/42"
-                  onChange={(event) => setFormsSearch(event.target.value)}
-                  placeholder="Search by title, slug, description, status, visibility, theme, date, or responses..."
-                  value={formsSearch}
-                />
-                {formsSearch && (
                   <Button
-                    className="h-8 px-2 text-xs"
-                    onClick={() => setFormsSearch("")}
-                    type="button"
-                    variant="ghost"
+                    className="nm-button-glass w-full shrink-0"
+                    onClick={() => setActiveTab("forms")}
+                    variant="outline"
                   >
-                    Clear
+                    View all forms
+                    <ChevronRight className="size-4" />
                   </Button>
+                </GlassPanel>
+
+                <GlassPanel className="flex flex-col gap-3 p-4 lg:min-h-0">
+                  {renderPanelHeader(csvButton)}
+                  <div className="h-56 lg:h-auto lg:min-h-0 lg:flex-1">{trendChart}</div>
+                </GlassPanel>
+              </div>
+            </div>
+          )}
+
+          {/* ===== FORMS ===== */}
+          {activeTab === "forms" && (
+            <GlassPanel className="flex flex-col gap-3 p-4 lg:h-full lg:min-h-0">
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
+                {renderSearchInput(
+                  formsSearch,
+                  setFormsSearch,
+                  "Search title, slug, status, theme, date or responses…",
+                  "min-w-[220px] flex-1",
+                )}
+                <Tabs
+                  value={visibilityTab}
+                  onValueChange={(value) => {
+                    setVisibilityTab(value as VisibilityTab);
+                    setFormsPage(1);
+                  }}
+                >
+                  <TabsList className="bg-emerald-50/70 dark:bg-white/[0.06]">
+                    <TabsTrigger value="unlisted">Unlisted ({unlistedForms.length})</TabsTrigger>
+                    <TabsTrigger value="public">Public ({publicForms.length})</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+                {formsQuery.isFetching && (
+                  <Loader2 className="size-5 animate-spin text-emerald-500 dark:text-emerald-200" />
                 )}
               </div>
               {formsSearch && (
-                <p className="text-xs text-emerald-900/52 dark:text-emerald-50/52">
-                  Showing {listedForms.length} {visibilityTab} forms from {allFormsSearchMatches} total matches across title, slug, description, theme, status, date, expiry, and responses.
+                <p className={`shrink-0 text-xs ${mutedCls}`}>
+                  Showing {listedForms.length} {visibilityTab} forms from {allFormsSearchMatches}{" "}
+                  total matches.
                 </p>
               )}
-            </div>
 
-            <Tabs
-              value={visibilityTab}
-              onValueChange={(value) => {
-                setVisibilityTab(value as VisibilityTab);
-                setFormsPage(1);
-              }}
-            >
-              <TabsList className="mb-4 w-full bg-emerald-50/70 dark:bg-white/[0.06] sm:w-fit">
-                <TabsTrigger value="unlisted">Unlisted ({unlistedForms.length})</TabsTrigger>
-                <TabsTrigger value="public">Public ({publicForms.length})</TabsTrigger>
-              </TabsList>
-              <TabsContent className="grid gap-3" value={visibilityTab}>
+              <div
+                className={`hidden shrink-0 gap-x-3 px-3 text-[11px] font-medium text-emerald-900/50 dark:text-emerald-50/50 lg:grid ${formsGridCols}`}
+              >
+                <span>Form</span>
+                <span>Theme</span>
+                <span>Status</span>
+                <span>Responses</span>
+                <span>Expiry</span>
+                <span className="w-[260px] text-right">Actions</span>
+              </div>
+
+              <div
+                className={`grid flex-1 content-start gap-2 lg:min-h-0 lg:overflow-y-auto ${scrollCls}`}
+              >
                 {paginatedForms.length ? (
-                  paginatedForms.map((form) => (
-                    <div key={form.id}>
-                      {renderFormRow(form)}
-                      <div className="mt-2 flex flex-wrap justify-end gap-2">
-                        {form.isPublished ? (
-                          <Button
-                            className="nm-button-glass"
-                            disabled={publishForm.isPending}
-                            onClick={() => void unpublishSelectedForm(form)}
-                            size="sm"
-                            type="button"
-                            variant="outline"
-                          >
-                            <Send className="size-4" />
-                            Unpublish
-                          </Button>
-                        ) : (
-                          <Button
-                            className="bg-emerald-300 text-emerald-950 hover:bg-emerald-200"
-                            disabled={publishForm.isPending}
-                            onClick={() => void publishSelectedForm(form)}
-                            size="sm"
-                            type="button"
-                          >
-                            <Send className="size-4" />
-                            Publish
-                          </Button>
-                        )}
+                  paginatedForms.map((form) => renderFormRow(form))
+                ) : (
+                  <div className={`${innerCls} p-4 text-sm ${mutedCls}`}>
+                    {formsSearch
+                      ? `No ${visibilityTab} forms match your search.`
+                      : `No ${visibilityTab} forms yet.`}
+                  </div>
+                )}
+              </div>
+
+              {renderPager(
+                formsPage,
+                totalFormPages,
+                `Page ${formsPage} of ${totalFormPages} · ${listedForms.length} forms`,
+                setFormsPage,
+              )}
+            </GlassPanel>
+          )}
+
+          {/* ===== RESPONSES ===== */}
+          {activeTab === "responses" && (
+            <div className="grid gap-3 lg:h-full lg:grid-rows-[auto_minmax(0,1fr)]">
+              <GlassPanel className="flex flex-wrap items-center gap-3 p-3">
+                <Popover open={responsePickerOpen} onOpenChange={setResponsePickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      className="nm-input h-auto min-h-11 w-full min-w-[220px] flex-1 justify-between bg-white/78 px-3 py-1.5 text-left font-normal text-emerald-950 hover:bg-white/90 sm:max-w-sm dark:bg-black/28 dark:text-white dark:hover:bg-black/34"
+                      type="button"
+                      variant="outline"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">
+                          {activeForm?.title ?? "Choose a form"}
+                        </span>
+                        <span className="block truncate text-xs text-emerald-900/52 dark:text-emerald-50/52">
+                          {activeForm
+                            ? `${activeForm.visibility} · ${getFormTheme(activeForm.theme).label}`
+                            : "Search by title, slug, status or theme"}
+                        </span>
+                      </span>
+                      <ChevronsUpDown className="size-4 shrink-0 opacity-55" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="start"
+                    className="w-[min(92vw,520px)] border-emerald-900/10 bg-white/96 p-0 text-emerald-950 shadow-2xl shadow-emerald-950/12 backdrop-blur-xl dark:border-white/10 dark:bg-[#07140d]/96 dark:text-emerald-50"
+                  >
+                    <div className="border-b border-emerald-900/10 p-3 dark:border-white/10">
+                      {renderSearchInput(
+                        responseFormSearch,
+                        setResponseFormSearch,
+                        "Search forms…",
+                      )}
+                      <p className="mt-2 text-xs text-emerald-900/52 dark:text-emerald-50/52">
+                        {responsePickerForms.length} of {forms.length} forms match
+                      </p>
+                    </div>
+                    <div className={`max-h-72 overflow-y-auto p-2 ${scrollCls}`}>
+                      {responsePickerForms.length ? (
+                        responsePickerForms.map((form) => {
+                          const theme = getFormTheme(form.theme);
+                          const isSelected = activeForm?.id === form.id;
+
+                          return (
+                            <button
+                              className={`grid w-full gap-0.5 rounded-lg px-3 py-2.5 text-left transition ${
+                                isSelected
+                                  ? "bg-emerald-300/20 text-emerald-950 dark:bg-emerald-300/14 dark:text-white"
+                                  : "hover:bg-emerald-50 dark:hover:bg-white/[0.06]"
+                              }`}
+                              key={form.id}
+                              onClick={() => {
+                                setActiveFormId(form.id);
+                                setResponseFormSearch("");
+                                setResponsePickerOpen(false);
+                              }}
+                              type="button"
+                            >
+                              <span className="flex min-w-0 items-center justify-between gap-3">
+                                <span className="truncate text-sm font-semibold">{form.title}</span>
+                                {isSelected && (
+                                  <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-200" />
+                                )}
+                              </span>
+                              <span className="truncate text-xs text-emerald-900/56 dark:text-emerald-50/56">
+                                {form.slug} · {theme.label} · {form.responseCount} responses
+                              </span>
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <div className={`${innerCls} p-4 text-sm ${mutedCls}`}>
+                          No matching forms. Try a title, slug, theme or status.
+                        </div>
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+
+                {activeForm && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className={`${innerCls} px-3 py-1.5`}>
+                      <b className="text-sm">{responses.length}</b> responses
+                    </span>
+                    <span className={`${innerCls} px-3 py-1.5`}>
+                      <b className="text-sm">{responseDetails?.fields.length ?? 0}</b> fields
+                    </span>
+                    <span className={`${innerCls} px-3 py-1.5`}>
+                      {getExpiryLabel(activeForm.expiresAt)}
+                    </span>
+                  </div>
+                )}
+
+                <Button
+                  className={`ml-auto ${primaryBtnCls}`}
+                  disabled={!responseDetails?.responses.length}
+                  onClick={exportCsv}
+                >
+                  <Download className="size-4" />
+                  Download CSV
+                </Button>
+              </GlassPanel>
+
+              <div className="grid gap-3 lg:min-h-0 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+                <div className="grid gap-3 lg:min-h-0 lg:grid-rows-2">
+                  <GlassPanel className="flex flex-col gap-3 p-4 lg:min-h-0">
+                    <div className="h-52 lg:h-auto lg:min-h-0 lg:flex-1">{trendChart}</div>
+                  </GlassPanel>
+                  <GlassPanel className="flex flex-col gap-3 p-4 lg:min-h-0">
+                    <div className="h-52 lg:h-auto lg:min-h-0 lg:flex-1">
+                      <ChartContainer className="aspect-auto h-full w-full" config={chartConfig}>
+                        <BarChart
+                          data={formBars.length ? formBars : [{ title: "No forms", responses: 0 }]}
+                          margin={{ left: -16, right: 8, top: 8 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                          <XAxis dataKey="title" tickLine={false} axisLine={false} />
+                          <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+                          <ChartTooltip content={<ChartTooltipContent />} />
+                          <Bar
+                            dataKey="responses"
+                            fill="var(--color-responses)"
+                            radius={[6, 6, 0, 0]}
+                          />
+                        </BarChart>
+                      </ChartContainer>
+                    </div>
+                  </GlassPanel>
+                </div>
+
+                <GlassPanel className="flex flex-col gap-3 p-4 lg:min-h-0">
+                  {renderPanelHeader(
+                    responseDetailsQuery.isFetching ? (
+                      <Loader2 className="size-5 animate-spin text-emerald-500 dark:text-emerald-200" />
+                    ) : undefined,
+                  )}
+
+                  {responseRows.length && responseDetails?.fields.length ? (
+                    <>
+                      <div
+                        className={`grid flex-1 content-start gap-3 lg:min-h-0 lg:overflow-y-auto ${scrollCls}`}
+                      >
+                        {paginatedResponseRows.map((row, index) => (
+                          <article className={`${innerCls} p-3`} key={row.response.id}>
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/10 pb-2 dark:border-white/10">
+                              <p className="text-sm font-semibold text-emerald-950 dark:text-white">
+                                Response {(responsesPage - 1) * responsesPageSize + index + 1}
+                              </p>
+                              <p className="text-xs text-emerald-900/55 dark:text-emerald-50/55">
+                                {new Date(row.response.submittedAt).toLocaleString()}
+                              </p>
+                            </div>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              {responseDetails.fields.map((field) => (
+                                <div
+                                  className="min-w-0 rounded-lg border border-emerald-900/10 bg-emerald-50/70 p-2.5 dark:border-white/10 dark:bg-black/20"
+                                  key={field.id}
+                                >
+                                  <p className="truncate text-[11px] font-semibold text-emerald-800/62 dark:text-emerald-100/62">
+                                    {field.label}
+                                  </p>
+                                  <p className="mt-1 max-h-16 overflow-y-auto break-words text-sm leading-5 text-emerald-950 dark:text-white">
+                                    {row.answers.get(field.id) || "Skipped"}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                      {renderPager(
+                        responsesPage,
+                        totalResponsePages,
+                        `Page ${responsesPage} of ${totalResponsePages} · ${responseRows.length} responses`,
+                        setResponsesPage,
+                      )}
+                    </>
+                  ) : (
+                    <div className={`${innerCls} p-4 text-sm ${mutedCls}`}>
+                      No responses for this form yet. Once people submit, their answers appear here
+                      and in the CSV export.
+                    </div>
+                  )}
+                </GlassPanel>
+              </div>
+            </div>
+          )}
+
+          {/* ===== SHARE ===== */}
+          {activeTab === "share" && (
+            <GlassPanel className="flex flex-col gap-3 p-4 lg:h-full lg:min-h-0">
+              {renderSearchInput(
+                shareSearch,
+                setShareSearch,
+                "Search published unlisted links…",
+                "shrink-0",
+              )}
+
+              <div
+                className={`grid flex-1 content-start gap-2 lg:min-h-0 lg:overflow-y-auto ${scrollCls}`}
+              >
+                {filteredPublishedUnlistedForms.length ? (
+                  filteredPublishedUnlistedForms.map((form) => (
+                    <div
+                      className={`${innerCls} grid gap-3 p-3 md:grid-cols-[1fr_auto] md:items-center`}
+                      key={form.id}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-emerald-950 dark:text-white">
+                            {form.title}
+                          </p>
+                          <span className="rounded-full border border-emerald-900/10 bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-900/62 dark:border-white/10 dark:bg-black/20 dark:text-emerald-50/62">
+                            {getExpiryLabel(form.expiresAt)}
+                          </span>
+                        </div>
+                        <p className="mt-1 break-all text-xs text-emerald-900/68 dark:text-emerald-50/68">
+                          {buildFormUrl(form.slug)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2 md:justify-end">
                         <Button
-                          className="border-red-300/30 bg-red-500/10 text-red-700 hover:bg-red-500/15 dark:text-red-100"
-                          disabled={deleteForm.isPending}
-                          onClick={() => setFormPendingDelete(form)}
-                          size="sm"
-                          type="button"
+                          className="nm-button-glass"
+                          onClick={() => void copyFormLink(form)}
                           variant="outline"
                         >
-                          <Trash2 className="size-4" />
-                          Delete
+                          <Copy className="size-4" />
+                          Copy
+                        </Button>
+                        {renderQrPopover(form, true)}
+                        <Button className={primaryBtnCls} asChild>
+                          <Link href={`/form/${form.slug}`}>
+                            <Eye className="size-4" />
+                            Open form
+                          </Link>
                         </Button>
                       </div>
                     </div>
                   ))
                 ) : (
-                  <div className="rounded-lg border border-emerald-900/10 bg-white/70 p-4 text-sm text-emerald-900/62 dark:border-white/10 dark:bg-white/[0.06] dark:text-emerald-50/62">
-                    {formsSearch ? `No ${visibilityTab} forms match your search.` : `No ${visibilityTab} forms yet.`}
+                  <div className={`${innerCls} p-4 text-sm ${mutedCls}`}>
+                    {shareSearch
+                      ? "No published unlisted links match your search."
+                      : "Publish an unlisted form to see its share link here."}
                   </div>
                 )}
-              </TabsContent>
-            </Tabs>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-900/10 pt-4 dark:border-white/10">
-              <p className="text-sm text-emerald-900/60 dark:text-emerald-50/60">
-                Page {formsPage} of {totalFormPages}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  className="nm-button-glass"
-                  disabled={formsPage <= 1}
-                  onClick={() => setFormsPage((page) => Math.max(1, page - 1))}
-                  variant="outline"
-                >
-                  <ChevronLeft className="size-4" />
-                  Previous
-                </Button>
-                <Button
-                  className="nm-button-glass"
-                  disabled={formsPage >= totalFormPages}
-                  onClick={() => setFormsPage((page) => Math.min(totalFormPages, page + 1))}
-                  variant="outline"
-                >
-                  Next
-                  <ChevronRight className="size-4" />
-                </Button>
               </div>
-            </div>
-          </GlassPanel>
-        </TabsContent>
-
-        <TabsContent value="responses" className="mt-6">
-          <div className="grid gap-6">
-            <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-              <GlassPanel className="p-5">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.2em] text-emerald-700/70 dark:text-emerald-200/65">Response analysis</p>
-                    <h2 className="mt-1 text-2xl font-semibold">Submission trend</h2>
-                  </div>
-                  <Button
-                    className="nm-button-glass"
-                    disabled={!responseDetailsQuery.data?.responses.length}
-                    onClick={exportCsv}
-                    variant="outline"
-                  >
-                    <Download className="size-4" />
-                    CSV
-                  </Button>
-                </div>
-                <ChartContainer className="h-[280px] w-full" config={chartConfig}>
-                  <LineChart data={responseTrend.length ? responseTrend : [{ day: "No data", responses: 0 }]}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="day" tickLine={false} axisLine={false} />
-                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Line dataKey="responses" stroke="var(--color-responses)" strokeWidth={3} type="monotone" />
-                  </LineChart>
-                </ChartContainer>
-              </GlassPanel>
-
-              <GlassPanel className="p-5">
-                <p className="text-xs uppercase tracking-[0.2em] text-emerald-700/70 dark:text-emerald-200/65">Form comparison</p>
-                <h2 className="mt-1 text-2xl font-semibold">Responses by form</h2>
-                <ChartContainer className="mt-4 h-[280px] w-full" config={chartConfig}>
-                  <BarChart data={formBars.length ? formBars : [{ title: "No forms", responses: 0 }]}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="title" tickLine={false} axisLine={false} />
-                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Bar dataKey="responses" fill="var(--color-responses)" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ChartContainer>
-              </GlassPanel>
-            </div>
-
-            <GlassPanel className="p-5">
-              <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-emerald-700/70 dark:text-emerald-200/65">Form based analysis</p>
-                  <h2 className="mt-1 text-2xl font-semibold">Analyze responses by form</h2>
-                  <p className="mt-1 text-sm text-emerald-900/56 dark:text-emerald-50/56">
-                    Search and select a form to update the trend, response cards, and CSV export.
-                  </p>
-                </div>
-                <div className="grid min-w-0 gap-3 lg:w-[min(100%,430px)]">
-                  <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-                    <Popover open={responsePickerOpen} onOpenChange={setResponsePickerOpen}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          className="nm-input h-auto min-h-12 w-full justify-between bg-white/78 px-3 py-2 text-left font-normal text-emerald-950 hover:bg-white/90 dark:bg-black/28 dark:text-white dark:hover:bg-black/34"
-                          type="button"
-                          variant="outline"
-                        >
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold">
-                              {activeForm?.title ?? "Choose a form for CSV"}
-                            </span>
-                            <span className="mt-0.5 block truncate text-xs text-emerald-900/52 dark:text-emerald-50/52">
-                              {activeForm
-                                ? `${activeForm.responseCount} responses / ${activeForm.visibility} / ${getFormTheme(activeForm.theme).label}`
-                                : "Search by title, slug, status, theme, date, or response count"}
-                            </span>
-                          </span>
-                          <ChevronsUpDown className="size-4 shrink-0 opacity-55" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        align="end"
-                        className="w-[min(92vw,520px)] border-emerald-900/10 bg-white/96 p-0 text-emerald-950 shadow-2xl shadow-emerald-950/12 backdrop-blur-xl dark:border-white/10 dark:bg-[#07140d]/96 dark:text-emerald-50"
-                      >
-                        <div className="border-b border-emerald-900/10 p-3 dark:border-white/10">
-                          <div className="flex items-center gap-3 rounded-lg border border-emerald-900/10 bg-emerald-50/70 px-3 dark:border-white/10 dark:bg-white/[0.06]">
-                            <Search className="size-4 shrink-0 text-emerald-700/60 dark:text-emerald-200/60" />
-                            <input
-                              className="min-h-11 flex-1 bg-transparent text-sm text-emerald-950 outline-none placeholder:text-emerald-900/42 dark:text-white dark:placeholder:text-emerald-50/42"
-                              onChange={(event) => setResponseFormSearch(event.target.value)}
-                              placeholder="Search forms for CSV export..."
-                              value={responseFormSearch}
-                            />
-                          </div>
-                          <p className="mt-2 text-xs text-emerald-900/52 dark:text-emerald-50/52">
-                            {responsePickerForms.length} of {forms.length} forms match
-                          </p>
-                        </div>
-                        <div className="max-h-80 overflow-y-auto p-2">
-                          {responsePickerForms.length ? (
-                            responsePickerForms.map((form) => {
-                              const theme = getFormTheme(form.theme);
-                              const isSelected = activeForm?.id === form.id;
-
-                              return (
-                                <button
-                                  className={`grid w-full gap-1 rounded-lg px-3 py-3 text-left transition ${
-                                    isSelected
-                                      ? "bg-emerald-300/20 text-emerald-950 dark:bg-emerald-300/14 dark:text-white"
-                                      : "hover:bg-emerald-50 dark:hover:bg-white/[0.06]"
-                                  }`}
-                                  key={form.id}
-                                  onClick={() => {
-                                    setActiveFormId(form.id);
-                                    setResponseFormSearch("");
-                                    setResponsePickerOpen(false);
-                                  }}
-                                  type="button"
-                                >
-                                  <span className="flex min-w-0 items-center justify-between gap-3">
-                                    <span className="truncate font-semibold">{form.title}</span>
-                                    {isSelected && <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-200" />}
-                                  </span>
-                                  <span className="truncate text-xs text-emerald-900/56 dark:text-emerald-50/56">
-                                    {form.slug} / {theme.label}
-                                  </span>
-                                  <span className="flex flex-wrap gap-2 text-xs text-emerald-900/52 dark:text-emerald-50/52">
-                                    <span>{form.responseCount} responses</span>
-                                    <span className="capitalize">{form.visibility}</span>
-                                    <span>{getExpiryLabel(form.expiresAt)}</span>
-                                  </span>
-                                </button>
-                              );
-                            })
-                          ) : (
-                            <div className="rounded-lg border border-emerald-900/10 bg-emerald-50/70 p-4 text-sm text-emerald-900/62 dark:border-white/10 dark:bg-white/[0.06] dark:text-emerald-50/62">
-                              No matching forms. Try title, slug, theme, status, visibility, date, or response count.
-                            </div>
-                          )}
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                    <Button
-                      className="h-12 w-full whitespace-nowrap bg-emerald-300 text-emerald-950 hover:bg-emerald-200 sm:w-auto"
-                      disabled={!responseDetails?.responses.length}
-                      onClick={exportCsv}
-                    >
-                      <Download className="size-4" />
-                      Download CSV
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              {activeForm && (
-                <div className="mt-5 grid gap-3 md:grid-cols-4">
-                  <div className="rounded-lg border border-emerald-900/10 bg-white/70 p-4 dark:border-white/10 dark:bg-white/[0.06]">
-                    <p className="text-xs uppercase tracking-[0.18em] text-emerald-700/70 dark:text-emerald-200/65">Selected form</p>
-                    <p className="mt-2 truncate font-semibold text-emerald-950 dark:text-white">{activeForm.title}</p>
-                  </div>
-                  <div className="rounded-lg border border-emerald-900/10 bg-white/70 p-4 dark:border-white/10 dark:bg-white/[0.06]">
-                    <p className="text-xs uppercase tracking-[0.18em] text-emerald-700/70 dark:text-emerald-200/65">Responses</p>
-                    <p className="mt-2 text-2xl font-semibold">{responses.length}</p>
-                  </div>
-                  <div className="rounded-lg border border-emerald-900/10 bg-white/70 p-4 dark:border-white/10 dark:bg-white/[0.06]">
-                    <p className="text-xs uppercase tracking-[0.18em] text-emerald-700/70 dark:text-emerald-200/65">Fields</p>
-                    <p className="mt-2 text-2xl font-semibold">{responseDetails?.fields.length ?? 0}</p>
-                  </div>
-                  <div className="rounded-lg border border-emerald-900/10 bg-white/70 p-4 dark:border-white/10 dark:bg-white/[0.06]">
-                    <p className="text-xs uppercase tracking-[0.18em] text-emerald-700/70 dark:text-emerald-200/65">Expiry</p>
-                    <p className="mt-2 text-sm font-semibold">{getExpiryLabel(activeForm.expiresAt)}</p>
-                  </div>
-                </div>
-              )}
             </GlassPanel>
-
-            <GlassPanel className="p-5">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-emerald-700/70 dark:text-emerald-200/65">Response records</p>
-                  <h2 className="mt-1 text-2xl font-semibold">{activeForm?.title ?? "Selected form"} responses</h2>
-                </div>
-                {responseDetailsQuery.isFetching && <Loader2 className="size-5 animate-spin text-emerald-500 dark:text-emerald-200" />}
-              </div>
-
-              {responseRows.length && responseDetails?.fields.length ? (
-                <div className="grid gap-4">
-                  {paginatedResponseRows.map((row, index) => (
-                    <article
-                      className="rounded-lg border border-emerald-900/10 bg-white/70 p-4 dark:border-white/10 dark:bg-white/[0.06]"
-                      key={row.response.id}
-                    >
-                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/10 pb-3 dark:border-white/10">
-                        <div>
-                          <p className="font-semibold text-emerald-950 dark:text-white">
-                            Response {(responsesPage - 1) * responsesPageSize + index + 1}
-                          </p>
-                          <p className="mt-1 text-xs text-emerald-900/55 dark:text-emerald-50/55">
-                            {new Date(row.response.submittedAt).toLocaleString()}
-                          </p>
-                        </div>
-                        <span className="rounded-full bg-emerald-300/16 px-3 py-1 text-xs text-emerald-800 dark:text-emerald-100">
-                          {responseDetails.fields.length} fields
-                        </span>
-                      </div>
-                      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                        {responseDetails.fields.map((field) => (
-                          <div
-                            className="min-w-0 rounded-lg border border-emerald-900/10 bg-emerald-50/70 p-3 dark:border-white/10 dark:bg-black/20"
-                            key={field.id}
-                          >
-                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800/62 dark:text-emerald-100/62">
-                              {field.label}
-                            </p>
-                            <p className="mt-2 max-h-28 overflow-y-auto break-words text-sm leading-6 text-emerald-950 dark:text-white">
-                              {row.answers.get(field.id) || "Skipped"}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </article>
-                  ))}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-900/10 pt-4 dark:border-white/10">
-                    <p className="text-sm text-emerald-900/60 dark:text-emerald-50/60">
-                      Page {responsesPage} of {totalResponsePages} / {responseRows.length} responses
-                    </p>
-                    <div className="flex gap-2">
-                      <Button
-                        className="nm-button-glass"
-                        disabled={responsesPage <= 1}
-                        onClick={() => setResponsesPage((page) => Math.max(1, page - 1))}
-                        variant="outline"
-                      >
-                        <ChevronLeft className="size-4" />
-                        Previous
-                      </Button>
-                      <Button
-                        className="nm-button-glass"
-                        disabled={responsesPage >= totalResponsePages}
-                        onClick={() => setResponsesPage((page) => Math.min(totalResponsePages, page + 1))}
-                        variant="outline"
-                      >
-                        Next
-                        <ChevronRight className="size-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-lg border border-emerald-900/10 bg-white/70 p-4 text-sm text-emerald-900/62 dark:border-white/10 dark:bg-white/[0.06] dark:text-emerald-50/62">
-                  No responses for this form yet. Once users submit, their answers will appear here and in the CSV export.
-                </div>
-              )}
-            </GlassPanel>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="share" className="mt-6">
-          <GlassPanel className="p-5">
-            <div className="mb-5">
-              <p className="text-xs uppercase tracking-[0.2em] text-emerald-700/70 dark:text-emerald-200/65">Share links</p>
-              <h2 className="mt-1 text-2xl font-semibold">Published unlisted forms</h2>
-              <p className="mt-1 text-sm text-emerald-900/56 dark:text-emerald-50/56">
-                Copy or open direct links for forms that are published but not public in Explore.
-              </p>
-            </div>
-
-            <div className="mb-4 flex items-center gap-3 rounded-lg border border-emerald-900/10 bg-white/72 px-3 dark:border-white/10 dark:bg-white/[0.06]">
-              <Search className="size-4 shrink-0 text-emerald-700/60 dark:text-emerald-200/60" />
-              <input
-                className="min-h-11 flex-1 bg-transparent text-sm text-emerald-950 outline-none placeholder:text-emerald-900/42 dark:text-white dark:placeholder:text-emerald-50/42"
-                onChange={(event) => setShareSearch(event.target.value)}
-                placeholder="Search published unlisted links..."
-                value={shareSearch}
-              />
-            </div>
-
-            <div className="grid gap-3">
-              {filteredPublishedUnlistedForms.length ? (
-                filteredPublishedUnlistedForms.map((form) => (
-                  <div
-                    className="grid gap-3 rounded-lg border border-emerald-900/10 bg-white/70 p-3 dark:border-white/10 dark:bg-white/[0.06] md:grid-cols-[1fr_auto] md:items-center"
-                    key={form.id}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-emerald-950 dark:text-white">{form.title}</p>
-                        <span className="rounded-full border border-emerald-900/10 bg-emerald-50 px-2.5 py-1 text-xs text-emerald-900/62 dark:border-white/10 dark:bg-black/20 dark:text-emerald-50/62">
-                          {getExpiryLabel(form.expiresAt)}
-                        </span>
-                      </div>
-                      <p className="mt-2 break-all text-sm text-emerald-900/68 dark:text-emerald-50/68">{buildFormUrl(form.slug)}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2 md:justify-end">
-                      <Button className="nm-button-glass" onClick={() => void copyFormLink(form)} variant="outline">
-                        <Copy className="size-4" />
-                        Copy
-                      </Button>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            aria-label={`Show QR code for ${form.title}`}
-                            className="nm-button-glass"
-                            variant="outline"
-                          >
-                            <QrCode className="size-4" />
-                            QR
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent
-                          align="end"
-                          className="w-72 border-emerald-900/10 bg-white/96 p-4 text-emerald-950 shadow-2xl dark:border-white/10 dark:bg-[#07140d]/96 dark:text-emerald-50"
-                        >
-                          <p className="font-semibold">Share QR code</p>
-                          <p className="mt-1 break-all text-xs text-emerald-900/56 dark:text-emerald-50/56">{buildFormUrl(form.slug)}</p>
-                          <object
-                            aria-label={`QR code for ${form.title}`}
-                            className="mx-auto mt-4 size-48 rounded-lg border border-emerald-900/10 bg-white p-2"
-                            data={buildQrCodeUrl(form.slug)}
-                            type="image/png"
-                          >
-                            <a className="text-sm text-emerald-700" href={buildQrCodeUrl(form.slug)}>
-                              Open QR code
-                            </a>
-                          </object>
-                        </PopoverContent>
-                      </Popover>
-                      <Button className="bg-emerald-300 text-emerald-950 hover:bg-emerald-200" asChild>
-                        <Link href={`/form/${form.slug}`}>
-                          <Eye className="size-4" />
-                          Open form
-                        </Link>
-                      </Button>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="rounded-lg border border-emerald-900/10 bg-white/70 p-4 text-sm text-emerald-900/62 dark:border-white/10 dark:bg-white/[0.06] dark:text-emerald-50/62">
-                  {shareSearch ? "No published unlisted links match your search." : "Publish an unlisted form to see its share link here."}
-                </div>
-              )}
-            </div>
-          </GlassPanel>
-        </TabsContent>
-      </Tabs>
+          )}
+        </div>
+      </main>
 
       <AlertDialog
         open={Boolean(formPendingDelete)}
@@ -1268,7 +1444,11 @@ export function FunctionalDashboard() {
                 setFormPendingDelete(null);
               }}
             >
-              {deleteForm.isPending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              {deleteForm.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Trash2 className="size-4" />
+              )}
               Delete form
             </AlertDialogAction>
           </AlertDialogFooter>
