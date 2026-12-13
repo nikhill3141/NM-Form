@@ -8,7 +8,7 @@ interface CreateTRPCHttpBatchClientClientOpts {
 export const createTRPCHttpBatchClientClient = (opts?: CreateTRPCHttpBatchClientClientOpts) => {
   const c = opts?.enableStreaming ? httpBatchStreamLink : httpLink;
   return c({
-    url: "https://nm-form-web.vercel.app",
+    url: env.NEXT_PUBLIC_API_URL as string,
     fetch(url, options) {
       return fetch(url, {
         ...options,
