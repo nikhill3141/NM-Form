@@ -17,7 +17,7 @@ export const app = express();
 
 const normalizeOrigin = (origin: string) => origin.trim().replace(/\/$/, "");
 const allowedOrigins = new Set([
-  "https://nm-form-web.vercel.app/",
+  "https://nm-form-web.vercel.app",
   ...(env.FRONTEND_URL?.split(",").map(normalizeOrigin) ?? []),
 ]);
 const allowedMethods = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
