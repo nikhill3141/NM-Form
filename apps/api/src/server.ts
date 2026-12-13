@@ -23,7 +23,8 @@ const openApiDocument = generateOpenApiDocument(serverRouter, {
 const normalizeOrigin = (origin: string) => origin.trim().replace(/\/$/, "");
 const allowedOrigins = new Set([
   "https://nm-form-web.vercel.app/",
-  "http://localhost:3001",
+  env.FRONTEND_URL,
+  env.BASE_URL,
   ...(env.FRONTEND_URL?.split(",").map(normalizeOrigin) ?? []),
 ]);
 const allowedMethods = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
