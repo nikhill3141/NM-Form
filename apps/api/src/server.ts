@@ -1,6 +1,8 @@
+
+import cors, { type CorsOptions } from "cors";
 import express from "express";
 import { logger } from "@repo/logger";
-import cors, { type CorsOptions } from "cors";
+
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
 
