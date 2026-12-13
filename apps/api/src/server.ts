@@ -14,11 +14,6 @@ import { env } from "./env";
 import cookieParser from "cookie-parser";
 
 export const app = express();
-const openApiDocument = generateOpenApiDocument(serverRouter, {
-  title: "NM Forms API",
-  version: "1.0.0",
-  baseUrl: env.BASE_URL.concat("/api"),
-});
 
 const normalizeOrigin = (origin: string) => origin.trim().replace(/\/$/, "");
 const allowedOrigins = new Set([
@@ -75,6 +70,12 @@ app.use((req, res, next) => {
 });
 app.use(cors(corsOptions));
 app.use(cookieParser());
+
+const openApiDocument = generateOpenApiDocument(serverRouter, {
+  title: "NM Forms API",
+  version: "1.0.0",
+  baseUrl: env.BASE_URL.concat("/api"),
+});
 
 // Razorpay sends the exact raw JSON body used to generate the signature.
 // Keep this route BEFORE express.json().
