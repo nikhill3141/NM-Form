@@ -1,18 +1,22 @@
+
 {
   "extends": "@repo/typescript-config/node.json",
   "compilerOptions": {
     "rootDir": "./src",
     "outDir": "./dist",
-
     "moduleResolution": "Node",
     "module": "CommonJS",
-
-    // We don't need these for our final build
     "declarationMap": false,
     "declaration": false,
+    "emitDeclarationOnly": false,
     "sourceMap": false
   },
   "include": ["src"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    ".vercel"
+  ],
   "ts-node": {
     "swc": true
   }
