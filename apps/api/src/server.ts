@@ -81,7 +81,6 @@ app.use((req, res, next) => {
 
   next();
 });
-app.options("/{*splat}", cors(corsOptions));
 app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json());
@@ -101,33 +100,33 @@ app.get("/health", (_req, res) => {
   });
 });
 
-const openApiDocument = generateOpenApiDocument(serverRouter, {
-  title: "NM Forms API",
-  version: "1.0.0",
-  baseUrl: env.BASE_URL.concat("/api"),
-});
+// const openApiDocument = generateOpenApiDocument(serverRouter, {
+//   title: "NM Forms API",
+//   version: "1.0.0",
+//   baseUrl: env.BASE_URL.concat("/api"),
+// });
 
-app.get("/openapi.json", (_req, res) => {
-  return res.json(openApiDocument);
-});
+// app.get("/openapi.json", (_req, res) => {
+//   return res.json(openApiDocument);
+// });
 
-app.get("/docs", (_req, res) => {
-  return res.type("html").send(`<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NM Forms API Docs</title>
-  </head>
-  <body>
-    <script
-      id="api-reference"
-      data-url="/openapi.json"
-      src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"
-    ></script>
-  </body>
-</html>`);
-});
+// app.get("/docs", (_req, res) => {
+//   return res.type("html").send(`<!doctype html>
+// <html lang="en">
+//   <head>
+//     <meta charset="utf-8" />
+//     <meta name="viewport" content="width=device-width, initial-scale=1" />
+//     <title>NM Forms API Docs</title>
+//   </head>
+//   <body>
+//     <script
+//       id="api-reference"
+//       data-url="/openapi.json"
+//       src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"
+//     ></script>
+//   </body>
+// </html>`);
+// });
 
 app.use(
   "/api",
