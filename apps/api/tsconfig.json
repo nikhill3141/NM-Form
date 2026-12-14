@@ -8,10 +8,10 @@
     "module": "CommonJS",
 
     // We don't need these for our final build
-    // "declarationMap": false,
-    // "declaration": false,
+    "declarationMap": false,
+    "declaration": false,
     // "emitDeclarationOnly": false,
-    // "sourceMap": false
+    "sourceMap": false
   },
   "include": ["src"],
   "ts-node": {
