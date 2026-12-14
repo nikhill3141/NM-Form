@@ -5,7 +5,7 @@ import { app as expressApplication } from "./server";
 import app from "./server";
 import { env } from "./env";
 
-
+export default expressApplication;
 const PORT = env.PORT ? Number(env.PORT) : 8000;
 
 const server = http.createServer(app);
@@ -27,4 +27,3 @@ init();
 server.listen(PORT, () => {
   logger.info(`HTTP server is running on PORT ${PORT}`);
 });
-export default expressApplication;
