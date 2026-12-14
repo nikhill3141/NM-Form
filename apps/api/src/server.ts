@@ -15,6 +15,11 @@ import { env } from "./env";
 import cookieParser from "cookie-parser";
 
 export const app = express();
+const openApiDocument = generateOpenApiDocument(serverRouter, {
+  title: "NM Forms API",
+  version: "1.0.0",
+  baseUrl: env.BASE_URL.concat("/api"),
+});
 
 const normalizeOrigin = (origin: string) => origin.trim().replace(/\/$/, "");
 
@@ -100,11 +105,7 @@ app.get("/health", (_req, res) => {
   });
 });
 
-// const openApiDocument = generateOpenApiDocument(serverRouter, {
-//   title: "NM Forms API",
-//   version: "1.0.0",
-//   baseUrl: env.BASE_URL.concat("/api"),
-// });
+
 
 // app.get("/openapi.json", (_req, res) => {
 //   return res.json(openApiDocument);
