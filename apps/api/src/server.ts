@@ -1,5 +1,5 @@
-import cors, { type CorsOptions } from "cors";
 import express from "express";
+import cors, { type CorsOptions } from "cors";
 import { logger } from "@repo/logger";
 
 import crypto from "node:crypto";
@@ -19,21 +19,21 @@ export const app = express();
 const normalizeOrigin = (origin: string) => origin.trim().replace(/\/$/, "");
 
 const allowedOrigins = new Set([
-  "https://nm-form-web.vercel.app",
   "http://localhost:3001",
-  ...(env.FRONTEND_URL?.split(",").map(normalizeOrigin) ?? []),
+  ...(env.FRONTEND_URL?.split(",").map(normalizeOrigin).filter(Boolean) ?? []),
+  
 ]);
 
 const allowedMethods = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 
-const allowedHeaders = [
-  "Accept",
-  "Authorization",
-  "Content-Type",
-  "Origin",
-  "TRPC-Accept",
-  "X-Requested-With",
-];
+// const allowedHeaders = [
+//   "Accept",
+//   "Authorization",
+//   "Content-Type",
+//   "Origin",
+//   "TRPC-Accept",
+//   "X-Requested-With",
+// ];
 
 const isAllowedOrigin = (origin?: string) => {
   if (!origin) return true;
@@ -53,35 +53,35 @@ const corsOptions: CorsOptions = {
   },
   credentials: true,
   methods: allowedMethods,
-  allowedHeaders,
   optionsSuccessStatus: 204,
 };
 
 // Handle CORS and preflight requests.
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
+// app.use((req, res, next) => {
+//   const origin = req.headers.origin;
 
-  if (typeof origin === "string" && isAllowedOrigin(origin)) {
-    res.header("Access-Control-Allow-Origin", normalizeOrigin(origin));
-    res.header("Access-Control-Allow-Credentials", "true");
-    res.header("Access-Control-Allow-Methods", allowedMethods.join(", "));
-    res.header(
-      "Access-Control-Allow-Headers",
-      req.headers["access-control-request-headers"]?.toString() ?? allowedHeaders.join(", "),
-    );
-    res.vary("Origin");
-  }
+//   if (typeof origin === "string" && isAllowedOrigin(origin)) {
+//     res.header("Access-Control-Allow-Origin", normalizeOrigin(origin));
+//     res.header("Access-Control-Allow-Credentials", "true");
+//     res.header("Access-Control-Allow-Methods", allowedMethods.join(", "));
+//     res.header(
+//       "Access-Control-Allow-Headers",
+//       req.headers["access-control-request-headers"]?.toString() ?? allowedHeaders.join(", "),
+//     );
+//     res.vary("Origin");
+//   }
 
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(
-      isAllowedOrigin(typeof origin === "string" ? origin : undefined) ? 204 : 403,
-    );
-  }
+//   if (req.method === "OPTIONS") {
+//     return res.sendStatus(
+//       isAllowedOrigin(typeof origin === "string" ? origin : undefined) ? 204 : 403,
+//     );
+//   }
 
-  next();
-});
+//   next();
+// });
 
 app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 app.use(cookieParser());
 
 // Razorpay webhook must be registered before express.json().
