@@ -9,7 +9,7 @@ import * as trpcExpress from "@trpc/server/adapters/express";
 import { generateOpenApiDocument, createOpenApiExpressMiddleware } from "trpc-to-openapi";
 
 import { serverRouter, createContext } from "@repo/trpc/server";
-// import { handleRazorpayWebhook } from "@repo/services/billing";
+import { handleRazorpayWebhook } from "@repo/services/billing";
 
 import { env } from "./env";
 import cookieParser from "cookie-parser";
@@ -84,6 +84,66 @@ app.use((req, res, next) => {
 app.options("/{*splat}", cors(corsOptions));
 app.use(cors(corsOptions));
 app.use(cookieParser());
+app.use(express.json());
+
+
+
+app.get("/", (_req, res) => {
+  return res.json({
+    message: "NM Forms API is up and running...",
+  });
+});
+
+app.get("/health", (_req, res) => {
+  return res.json({
+    message: "NM Forms API is healthy",
+    healthy: true,
+  });
+});
+
+const openApiDocument = generateOpenApiDocument(serverRouter, {
+  title: "NM Forms API",
+  version: "1.0.0",
+  baseUrl: env.BASE_URL.concat("/api"),
+});
+
+app.get("/openapi.json", (_req, res) => {
+  return res.json(openApiDocument);
+});
+
+app.get("/docs", (_req, res) => {
+  return res.type("html").send(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NM Forms API Docs</title>
+  </head>
+  <body>
+    <script
+      id="api-reference"
+      data-url="/openapi.json"
+      src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"
+    ></script>
+  </body>
+</html>`);
+});
+
+app.use(
+  "/api",
+  createOpenApiExpressMiddleware({
+    router: serverRouter,
+    createContext,
+  }),
+);
+
+app.use(
+  "/trpc",
+  trpcExpress.createExpressMiddleware({
+    router: serverRouter,
+    createContext,
+  }),
+);
 
 // Razorpay webhook must be registered before express.json().
 app.post(
@@ -143,7 +203,7 @@ app.post(
     }
 
     try {
-      // await handleRazorpayWebhook({ eventId, event });
+      await handleRazorpayWebhook({ eventId, event });
 
       return res.status(200).json({ received: true });
     } catch (error) {
@@ -154,65 +214,6 @@ app.post(
       });
     }
   },
-);
-
-app.use(express.json());
-
-app.get("/", (_req, res) => {
-  return res.json({
-    message: "NM Forms API is up and running...",
-  });
-});
-
-app.get("/health", (_req, res) => {
-  return res.json({
-    message: "NM Forms API is healthy",
-    healthy: true,
-  });
-});
-
-const openApiDocument = generateOpenApiDocument(serverRouter, {
-  title: "NM Forms API",
-  version: "1.0.0",
-  baseUrl: env.BASE_URL.concat("/api"),
-});
-
-app.get("/openapi.json", (_req, res) => {
-  return res.json(openApiDocument);
-});
-
-app.get("/docs", (_req, res) => {
-  return res.type("html").send(`<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NM Forms API Docs</title>
-  </head>
-  <body>
-    <script
-      id="api-reference"
-      data-url="/openapi.json"
-      src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"
-    ></script>
-  </body>
-</html>`);
-});
-
-app.use(
-  "/api",
-  createOpenApiExpressMiddleware({
-    router: serverRouter,
-    createContext,
-  }),
-);
-
-app.use(
-  "/trpc",
-  trpcExpress.createExpressMiddleware({
-    router: serverRouter,
-    createContext,
-  }),
 );
 
 export default app;
