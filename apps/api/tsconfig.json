@@ -5,7 +5,6 @@
     "rootDir": "./src",
     "outDir": "./dist",
     "moduleResolution": "Node",
-    "module": "CommonJS",
     "declarationMap": false,
     "declaration": false,
     "emitDeclarationOnly": false,
