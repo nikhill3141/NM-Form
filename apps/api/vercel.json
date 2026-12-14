@@ -5,10 +5,5 @@
   "installCommand": "pnpm install",
   "framework": null,
 
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/dist"
-    }
-  ]
+ 
 }
