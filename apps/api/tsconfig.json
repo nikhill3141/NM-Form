@@ -4,6 +4,8 @@
   "compilerOptions": {
     "rootDir": "./src",
     "outDir": "./dist",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "declarationMap": false,
     "declaration": false,
     "emitDeclarationOnly": false,

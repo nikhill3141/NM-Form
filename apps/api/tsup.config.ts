@@ -1,15 +1,23 @@
+
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ["./src/index.ts", "./src/server.ts"],
-  noExternal: ["@repo/trpc", "@repo/logger", "@repo/services"],
-  splitting: false,
+  entry: ["./src/index.ts"],
   bundle: true,
+
+  noExternal: ["@repo/trpc", "@repo/logger", "@repo/services"],
+
+  splitting: false,
   outDir: "./dist",
   clean: true,
-  env: { IS_SERVER_BUILD: "true" },
-  loader: { ".json": "copy" },
-  minify: true,
+
+  env: {
+    IS_SERVER_BUILD: "true",
+  },
+
+  minify: false,
   sourcemap: false,
-  format: ["esm"],
+  format: ["cjs"],
+  platform: "node",
+  target: "node22",
 });
