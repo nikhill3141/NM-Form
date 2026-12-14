@@ -81,7 +81,7 @@ app.use((req, res, next) => {
 
   next();
 });
-
+app.options("/{*splat}", cors(corsOptions));
 app.use(cors(corsOptions));
 app.use(cookieParser());
 
