@@ -1,8 +1,8 @@
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ["./src/index.ts", "./src/server.ts" ],
-  noExternal: ["@repo/trpc", "@repo/logger", "@repo/service"],
+  entry: ["./src/index.ts"],
+  noExternal: ["@repo/trpc", "@repo/logger", "@repo/services"],
   splitting: false,
   bundle: true,
   outDir: "./dist",
@@ -11,4 +11,5 @@ export default defineConfig({
   loader: { ".json": "copy" },
   minify: true,
   sourcemap: false,
+  format: ["esm"],
 });
