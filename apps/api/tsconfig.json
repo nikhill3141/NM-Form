@@ -10,7 +10,6 @@
     // We don't need these for our final build
     "declarationMap": false,
     "declaration": false,
-    "emitDeclarationOnly": false,
     "sourceMap": false
   },
   "include": ["src"],
