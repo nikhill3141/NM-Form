@@ -337,28 +337,13 @@ export function SharedFormRuntime() {
   }
 
   return (
-    <main className={`relative min-h-screen overflow-hidden px-6 py-10 ${theme.pageClass}`}>
+    <main className={`relative min-h-screen overflow-clip px-6 py-10 ${theme.pageClass}`}>
       <div className={`${theme.sceneClass} absolute inset-0 opacity-84`} />
       <div className={`absolute inset-0 ${theme.overlayClass}`} />
       <div className="relative mx-auto flex min-h-[calc(100vh-5rem)] max-w-5xl flex-col justify-between">
         <div
-          className={`rounded-2xl border p-4 shadow-xl backdrop-blur-xl sm:p-5 ${theme.panelClass}`}
+          className={`${isDraftPreview ? "" : "sticky top-3 z-30"} rounded-2xl border p-4 shadow-xl backdrop-blur-xl sm:p-5 ${theme.panelClass}`}
         >
-          {!submitted && !isRuntimeLoading && !loadError && hasPasswordAccess && (
-            <div
-              className="mb-5 h-2 overflow-hidden rounded-full bg-current/10"
-              role="progressbar"
-              aria-label="Form completion"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progress}
-            >
-              <div
-                className="h-full rounded-full bg-emerald-400 transition-all"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          )}
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <Link className="block shrink-0" href="/" aria-label="Forest Form home">
@@ -395,6 +380,21 @@ export function SharedFormRuntime() {
               {visibleFields.length} questions
             </span>
           </div>
+          {!submitted && !isRuntimeLoading && !loadError && hasPasswordAccess && (
+            <div
+              className="mt-5 h-2 overflow-hidden rounded-full bg-current/10"
+              role="progressbar"
+              aria-label="Form completion"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+            >
+              <div
+                className="h-full rounded-full bg-emerald-400 transition-all"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          )}
         </div>
         {requiresPassword && !hasPasswordAccess ? (
           <section className="grid flex-1 place-items-center py-16">
