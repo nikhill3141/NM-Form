@@ -537,91 +537,142 @@ export function DashboardPreview() {
 
 
 
+
+
 export function ThemeStrip() {
+  const loopThemes = [...themeCards, ...themeCards];
+
   return (
-    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-5">
-      {themeCards.map((theme) => {
-        const Icon = theme.icon as ComponentType<{ className?: string }>;
-        const isLightCard = isLightBackground(theme.background);
-        const bgImage = themeBgImages[theme.name];
+    <div className="nm-theme-marquee relative w-full overflow-hidden pb-20">
+      {/* Left and right gradient fades */}
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-background to-transparent sm:w-40" />
 
-        return (
-          <div
-            className="theme-card group relative min-h-72 overflow-hidden rounded-2xl border border-white/12 p-5 shadow-2xl shadow-black/25"
-            key={theme.name}
-            style={{ "--card-accent": theme.accent } as React.CSSProperties}
-          >
-            {/* faded background photo, only for themes that have one */}
-            {bgImage && (
-              <div
-                className="absolute inset-0 bg-cover bg-center opacity-[0.22] transition-opacity duration-300 group-hover:opacity-[0.3]"
-                style={{ backgroundImage: `url(${bgImage})`, filter: "saturate(1.05)" }}
-              />
-            )}
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-background to-transparent sm:w-40" />
 
-            {/* theme color tint, sits above the photo so text stays readable */}
+      {/* Marquee track */}
+      <div className="nm-theme-marquee-track flex w-max gap-5 py-4">
+        {loopThemes.map((theme, index) => {
+          const Icon = theme.icon as ComponentType<{
+            className?: string;
+          }>;
+
+          const isLightCard = isLightBackground(theme.background);
+          const bgImage = themeBgImages[theme.name];
+
+          return (
             <div
-              className="absolute inset-0"
-              style={{
-                background: `linear-gradient(160deg, ${theme.surface}, ${theme.background})`,
-                opacity: bgImage ? 0.88 : 1,
-              }}
-            />
+              className="theme-card group relative min-h-72 w-[280px] shrink-0 overflow-hidden rounded-2xl border border-white/12 p-5 shadow-2xl shadow-black/25 transition-all duration-300 hover:-translate-y-1 hover:shadow-emerald-500/10 sm:w-[320px]"
+              key={`${theme.name}-${index}`}
+              style={
+                {
+                  "--card-accent": theme.accent,
+                } as React.CSSProperties
+              }
+            >
+              {bgImage && (
+                <div
+                  className="absolute inset-0 bg-cover bg-center opacity-[0.22] transition-opacity duration-300 group-hover:opacity-[0.3]"
+                  style={{
+                    backgroundImage: `url(${bgImage})`,
+                    filter: "saturate(1.05)",
+                  }}
+                />
+              )}
 
-            {/* gradient ring, revealed on hover */}
-            <div className="nm-theme-ring pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-            {/* soft accent glow from the top */}
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-              style={{
-                background: `radial-gradient(160px circle at 50% 0%, color-mix(in srgb, ${theme.accent} 30%, transparent), transparent 70%)`,
-              }}
-            />
-
-            <div className="relative">
               <div
-                className="mb-6 flex size-12 items-center justify-center rounded-lg border border-white/12"
+                className="absolute inset-0"
                 style={{
-                  color: theme.accent,
-                  boxShadow: `0 0 30px color-mix(in srgb, ${theme.accent} 22%, transparent)`,
+                  background: `linear-gradient(160deg, ${theme.surface}, ${theme.background})`,
+                  opacity: bgImage ? 0.88 : 1,
                 }}
-              >
-                <Icon className="size-6" />
-              </div>
+              />
 
-              <h3
-                className={`text-xl font-semibold ${isLightCard ? "text-zinc-950" : "text-white"}`}
-              >
-                {theme.name}
-              </h3>
-              <p
-                className={`mt-2 text-sm leading-6 ${isLightCard ? "text-zinc-700" : "text-white/68"}`}
-              >
-                {theme.description}
-              </p>
+              <div className="nm-theme-ring pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
-              <div className="mt-5 flex flex-wrap gap-2">
-                {theme.chips.map((chip) => (
-                  <span
-                    className={`rounded-full border px-3 py-1 text-xs ${
-                      isLightCard
-                        ? "border-zinc-200 bg-white/70 text-zinc-700"
-                        : "border-white/12 bg-white/10 text-white/72"
-                    }`}
-                    key={chip}
-                  >
-                    {chip}
-                  </span>
-                ))}
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                style={{
+                  background: `radial-gradient(160px circle at 50% 0%, color-mix(in srgb, ${theme.accent} 30%, transparent), transparent 70%)`,
+                }}
+              />
+
+              <div className="relative">
+                <div
+                  className="mb-6 flex size-12 items-center justify-center rounded-lg border border-white/12"
+                  style={{
+                    color: theme.accent,
+                    boxShadow: `0 0 30px color-mix(in srgb, ${theme.accent} 22%, transparent)`,
+                  }}
+                >
+                  <Icon className="size-6" />
+                </div>
+
+                <h3
+                  className={`text-xl font-semibold ${
+                    isLightCard ? "text-zinc-950" : "text-white"
+                  }`}
+                >
+                  {theme.name}
+                </h3>
+
+                <p
+                  className={`mt-2 text-sm leading-6 ${
+                    isLightCard ? "text-zinc-700" : "text-white/68"
+                  }`}
+                >
+                  {theme.description}
+                </p>
+
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {theme.chips.map((chip) => (
+                    <span
+                      className={`rounded-full border px-3 py-1 text-xs ${
+                        isLightCard
+                          ? "border-zinc-200 bg-white/70 text-zinc-700"
+                          : "border-white/12 bg-white/10 text-white/72"
+                      }`}
+                      key={chip}
+                    >
+                      {chip}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+
+      <style>{`
+        @keyframes nm-theme-marquee {
+          from {
+            transform: translateX(-50%);
+          }
+          to {
+            transform: translateX(0);
+          }
+        }
+
+        .nm-theme-marquee-track {
+          animation: nm-theme-marquee 42s linear infinite;
+          will-change: transform;
+        }
+
+        .nm-theme-marquee:hover .nm-theme-marquee-track {
+          animation-play-state: paused;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .nm-theme-marquee-track {
+            animation: none;
+          }
+        }
+      `}</style>
     </div>
   );
 }
+
+
 
 export function AuthPanel({ mode }: { mode: "login" | "signup" }) {
   const isSignup = mode === "signup";

@@ -187,16 +187,15 @@ export default function Home() {
       <TestimonialsMarquee />
 
       {/* theame strip*/}
-      <section className="px-6 py-24">
-        <div className="mx-auto max-w-7xl">
-          <SectionHeading
-            description="Switch the whole emotional register of a form while keeping labels, inputs, and focus states readable."
-            eyebrow="Themes"
-            title="Explore Moden Themes"
-          />
-          <ThemeStrip />
-        </div>
-      </section>
+
+      <div className="mx-auto max-w-7xl">
+        <SectionHeading
+          description="Switch the whole emotional register of a form while keeping labels, inputs, and focus states readable."
+          eyebrow="Themes"
+          title="Explore Moden Themes"
+        />
+      </div>
+      <ThemeStrip />
 
       {/* builder review pannel */}
       <section className="py-12">

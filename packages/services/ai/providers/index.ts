@@ -1,6 +1,6 @@
-import { GoogleProvider } from "./google";
+import { GoogleProvider } from "./google.js";
 
-import type { AIProvider, AIProviderName } from "./model";
+import type { AIProvider, AIProviderName } from "./model.js";
 
 const providers: Record<AIProviderName, AIProvider> = {
   google: new GoogleProvider(),

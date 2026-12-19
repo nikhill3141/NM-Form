@@ -1,4 +1,4 @@
-export { generateFormProposal, type GenerateFormInput } from "./form-generation/generate";
+export { generateFormProposal, type GenerateFormInput } from "./form-generation/generate.js";
 
 export {
   aiFormProposalSchema,
@@ -7,4 +7,4 @@ export {
   generateFormInputModel,
   type AIFormProposal,
   type AIFormField,
-} from "./form-generation/schema";
+} from "./form-generation/schema.js";

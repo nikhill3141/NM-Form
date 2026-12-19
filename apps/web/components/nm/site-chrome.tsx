@@ -28,7 +28,7 @@ export function SiteNav({ showThemeNotice = false }: { showThemeNotice?: boolean
             : "fixed left-0 right-0 top-4 z-50 px-4"
         }
       >
-        <div className="nm-panel mx-auto flex p-2 h-14 max-w-7xl items-center justify-between ">
+        <div className="nm-panel mx-auto flex p-2 h-16 max-w-7xl items-center justify-between  rounded-2xl border border-black/[0.07] bg-white/75 px-4  shadow-[0_10px_40px_rgba(0,0,0,0.04)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#111713]/75 dark:shadow-[0_10px_40px_rgba(0,0,0,0.2)] ">
           <Link className="" href="/">
             {/* <img src={""} /> */}
             <img
@@ -57,7 +57,7 @@ export function SiteNav({ showThemeNotice = false }: { showThemeNotice?: boolean
           </nav>
 
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            {/* <ThemeToggle /> */}
             <Button asChild className="nm-button-glass h-9 px-4 text-base" variant="outline">
               <Link href="/signup">SignUp</Link>
             </Button>
@@ -145,7 +145,7 @@ export function ExploreAndThemeNav() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            {/* <ThemeToggle /> */}
             <Button asChild className="nm-button-glass h-9 px-4 text-base" variant="outline">
               <Link href="/signup">SignUp</Link>
             </Button>

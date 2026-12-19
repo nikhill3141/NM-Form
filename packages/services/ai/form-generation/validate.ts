@@ -1,4 +1,4 @@
-import type { AIFormProposal } from "./schema";
+import type { AIFormProposal } from "./schema.js";
 
 const optionFieldTypes = new Set(["single_select", "multi_select"]);
 

@@ -23,8 +23,6 @@ export type AIFieldType =
   | "yes_no"
   | "url"
   | "time";
-  
-
 
 export interface AIFormField {
   label: string;
@@ -32,7 +30,7 @@ export interface AIFormField {
   type: AIFieldType;
   placeholder: string | null;
   required: boolean;
-  options: string[] ;
+  options: string[];
 }
 
 export interface AIFormProposal {
@@ -135,20 +133,20 @@ export function AIGenerationWrapper({
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 p-3 backdrop-blur-sm sm:p-6">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/35 p-2 backdrop-blur-md sm:p-5">
       {/* Backdrop */}
       <button
         type="button"
         aria-label="Close AI generator"
         onClick={handleClose}
         disabled={generateForm.isPending}
-        className="absolute inset-0 cursor-default bg-black/[0.04] dark:bg-black/30"
+        className="absolute inset-0 cursor-default bg-emerald-950/10 dark:bg-black/40"
       />
 
-      {/* Main window */}
-      <div className="relative flex h-[min(760px,calc(100dvh-24px))] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl shadow-black/10 dark:shadow-black/40 sm:h-[min(760px,calc(100dvh-48px))] sm:rounded-3xl">
+      {/* Main Window */}
+      <div className="relative flex h-[min(760px,calc(100dvh-16px))] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white/95 shadow-2xl shadow-emerald-950/15 dark:border-white/10 dark:bg-[#091a11]/95 dark:shadow-black/50 sm:h-[min(760px,calc(100dvh-40px))] sm:rounded-3xl">
         {/* Header */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-border/70 px-3 sm:h-15 sm:px-5">
+        <header className="flex h-16 shrink-0 items-center justify-between border-b border-emerald-900/10 bg-white/50 px-3 dark:border-white/10 dark:bg-white/[0.025] sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             {state !== "prompt" && (
               <button
@@ -156,43 +154,47 @@ export function AIGenerationWrapper({
                 onClick={handleBack}
                 disabled={generateForm.isPending}
                 aria-label="Go back"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-emerald-900/10 bg-white/65 text-emerald-900/60 transition hover:border-emerald-500/30 hover:bg-emerald-50 hover:text-emerald-800 disabled:pointer-events-none disabled:opacity-40 dark:border-white/10 dark:bg-white/[0.04] dark:text-emerald-50/60 dark:hover:bg-white/[0.08] dark:hover:text-emerald-100"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="size-4" />
               </button>
             )}
 
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
-                <Sparkles className="h-3.5 w-3.5" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-300/20 text-emerald-700 dark:border-emerald-300/20 dark:bg-emerald-300/10 dark:text-emerald-200">
+                <Sparkles className="size-4" />
               </div>
 
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">
-                  {state === "review" ? "Review draft" : "Create with AI"}
+                <p className="truncate text-sm font-semibold text-emerald-950 dark:text-emerald-50">
+                  {state === "review" ? "Review your draft" : "Create with AI"}
                 </p>
 
-                <p className="hidden text-[11px] text-muted-foreground sm:block">
-                  {state === "review" ? "Make sure everything looks right" : "Start with an idea"}
+                <p className="hidden text-[11px] text-emerald-900/45 dark:text-emerald-50/40 sm:block">
+                  {state === "review"
+                    ? "Make sure everything looks right"
+                    : "Turn your idea into a beautiful form"}
                 </p>
               </div>
             </div>
           </div>
 
+          {/* Close Button */}
           <button
             type="button"
             onClick={handleClose}
             disabled={generateForm.isPending}
             aria-label="Close"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 sm:w-auto sm:px-2.5"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-emerald-900/45 transition hover:border-emerald-900/10 hover:bg-emerald-50 hover:text-emerald-900 disabled:pointer-events-none disabled:opacity-40 dark:text-emerald-50/45 dark:hover:border-white/10 dark:hover:bg-white/[0.06] dark:hover:text-emerald-50 sm:w-auto sm:px-3"
           >
-            <X className="h-4 w-4 sm:hidden" />
-            <span className="hidden text-xs sm:block">Close</span>
+            <X className="size-4 sm:hidden" />
+
+            <span className="hidden text-xs font-medium sm:block">Close</span>
           </button>
         </header>
 
         {/* Content */}
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-emerald-50/35 dark:bg-black/10">
           {state === "prompt" && (
             <AIPromptView
               prompt={prompt}

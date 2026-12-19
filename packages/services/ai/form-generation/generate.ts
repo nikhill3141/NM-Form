@@ -1,14 +1,14 @@
 import { generateText, Output } from "ai";
 
-import { aiFormProposalSchema, type AIFormProposal, type AIFormField } from "./schema";
+import { aiFormProposalSchema, type AIFormProposal, type AIFormField } from "./schema.js";
 
-import { buildFormGenerationPrompt } from "./prompt";
+import { buildFormGenerationPrompt } from "./prompt.js";
 
-import { validateAIFormProposal } from "./validate";
+import { validateAIFormProposal } from "./validate.js";
 
-import { getAIProvider } from "../providers";
+import { getAIProvider } from "../providers/index.js";
 
-import type { AIProviderName } from "../providers/model";
+import type { AIProviderName } from "../providers/model.js";
 
 export interface GenerateFormInput {
   prompt: string;

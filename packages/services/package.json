@@ -2,6 +2,7 @@
   "name": "@repo/services",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "check-types": "tsc --noEmit",
     "billing:seed-plans": "dotenv -- tsx scripts/seed-billing-plans.ts"

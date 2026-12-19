@@ -1,4 +1,4 @@
-import type { AIFormField } from "./schema";
+import type { AIFormField } from "./schema.js";
 
 export function buildFormGenerationPrompt(
   prompt: string,

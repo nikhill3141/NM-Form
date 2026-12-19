@@ -14,7 +14,7 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Forms that grow, try your NM Form",
+  title: "Forms that grow, try your Forest Forms",
   description: "Immersive form experience platform for cinematic, shareable forms.",
 
   icons: {

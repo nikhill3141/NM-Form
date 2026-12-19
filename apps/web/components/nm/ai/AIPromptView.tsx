@@ -44,63 +44,68 @@ export function AIPromptView({
   return (
     <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 py-7 sm:px-8 sm:py-10">
       {/* Intro */}
-      <div className="mb-6">
-        <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-muted/40">
-          <Sparkles className="h-4 w-4 text-foreground" />
+      <div className="mb-7">
+        <div className="mb-4 flex size-11 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-300/20 text-emerald-700 dark:border-emerald-300/20 dark:bg-emerald-300/10 dark:text-emerald-200">
+          <Sparkles className="size-5" />
         </div>
 
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">What are you building?</h1>
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700/65 dark:text-emerald-200/60">
+          AI form generator
+        </p>
 
-        <p className="mt-1.5 max-w-xl text-sm leading-5 text-muted-foreground">
-          Describe the form in your own words. We&apos;ll turn the idea into questions you can
-          review.
+        <h1 className="text-2xl font-semibold tracking-tight text-emerald-950 dark:text-white sm:text-3xl">
+          What are you building?
+        </h1>
+
+        <p className="mt-2 max-w-xl text-sm leading-6 text-emerald-900/55 dark:text-emerald-50/50">
+          Describe your form in your own words. We&apos;ll turn your idea into structured questions
+          that you can review and customize.
         </p>
       </div>
 
-      {/* Mode */}
+      {/* Mode Selector */}
       {hasExistingFields && (
-        <div className="mb-4 flex w-fit rounded-lg border border-border bg-muted/30 p-1">
+        <div className="mb-4 flex w-fit rounded-xl border border-emerald-900/10 bg-white/55 p-1 dark:border-white/10 dark:bg-white/[0.04]">
           <button
             type="button"
             onClick={() => setMode("create")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
               mode === "create"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-emerald-300 text-emerald-950 shadow-sm"
+                : "text-emerald-900/55 hover:bg-white/70 hover:text-emerald-950 dark:text-emerald-50/50 dark:hover:bg-white/[0.06] dark:hover:text-emerald-50"
             }`}
           >
-            <FilePlus2 className="h-3.5 w-3.5" />
+            <FilePlus2 className="size-3.5" />
             New form
           </button>
 
           <button
             type="button"
             onClick={() => setMode("add")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
               mode === "add"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-emerald-300 text-emerald-950 shadow-sm"
+                : "text-emerald-900/55 hover:bg-white/70 hover:text-emerald-950 dark:text-emerald-50/50 dark:hover:bg-white/[0.06] dark:hover:text-emerald-50"
             }`}
           >
-            <ListPlus className="h-3.5 w-3.5" />
+            <ListPlus className="size-3.5" />
             Add questions
           </button>
         </div>
       )}
 
-      {/* Prompt */}
+      {/* Prompt Input */}
       <div
-        className={`overflow-hidden rounded-xl border bg-background transition focus-within:border-foreground/30 focus-within:ring-2 focus-within:ring-foreground/5 ${
-          error ? "border-destructive/40" : "border-border"
+        className={`overflow-hidden rounded-xl border bg-white/75 shadow-sm transition dark:bg-white/[0.035] ${
+          error
+            ? "border-red-500/40 focus-within:ring-2 focus-within:ring-red-500/10"
+            : "border-emerald-900/10 focus-within:border-emerald-500/40 focus-within:ring-2 focus-within:ring-emerald-500/10 dark:border-white/10 dark:focus-within:border-emerald-300/30"
         }`}
       >
         <textarea
           value={prompt}
           onChange={(event) => {
             setPrompt(event.target.value);
-            if (error) {
-              // Clear stale validation errors while typing.
-            }
           }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -118,12 +123,13 @@ export function AIPromptView({
           }
           maxLength={4000}
           rows={5}
-          className="w-full resize-none border-0 bg-transparent px-4 py-4 text-sm leading-6 outline-none placeholder:text-muted-foreground/50 focus:ring-0 sm:py-4.5"
+          className="w-full resize-none border-0 bg-transparent px-4 py-4 text-sm leading-6 text-emerald-950 outline-none placeholder:text-emerald-900/35 focus:ring-0 dark:text-emerald-50 dark:placeholder:text-emerald-50/25 sm:py-5"
           autoFocus
         />
 
-        <div className="flex items-center justify-between border-t border-border/60 px-3 py-2.5">
-          <span className="text-[11px] tabular-nums text-muted-foreground">
+        {/* Input Footer */}
+        <div className="flex items-center justify-between border-t border-emerald-900/10 bg-emerald-50/40 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.02]">
+          <span className="text-[11px] tabular-nums text-emerald-900/40 dark:text-emerald-50/35">
             {prompt.length}/4000
           </span>
 
@@ -131,21 +137,31 @@ export function AIPromptView({
             type="button"
             disabled={!canGenerate}
             onClick={onGenerate}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3 py-2 text-xs font-medium text-background transition hover:opacity-90 disabled:pointer-events-none disabled:opacity-35"
+            className="inline-flex items-center gap-2 rounded-lg bg-emerald-300 px-4 py-2.5 text-xs font-semibold text-emerald-950 shadow-sm transition hover:bg-emerald-200 disabled:pointer-events-none disabled:opacity-35"
           >
-            <WandSparkles className="h-3.5 w-3.5" />
-            Generate
-            <ArrowRight className="h-3 w-3" />
+            <WandSparkles className="size-3.5" />
+            Generate form
+            <ArrowRight className="size-3.5" />
           </button>
         </div>
       </div>
 
       {/* Error */}
-      {error && <p className="mt-2.5 text-xs text-destructive">{error}</p>}
+      {error && (
+        <p className="mt-2.5 rounded-lg border border-red-500/15 bg-red-500/5 px-3 py-2 text-xs text-red-600 dark:text-red-300">
+          {error}
+        </p>
+      )}
 
       {/* Suggestions */}
-      <div className="mt-6">
-        <p className="mb-2.5 text-[11px] font-medium text-muted-foreground">Start with an idea</p>
+      <div className="mt-7">
+        <div className="mb-3 flex items-center justify-between">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-700/60 dark:text-emerald-200/55">
+            Start with an idea
+          </p>
+
+          <Sparkles className="size-3.5 text-emerald-500/50 dark:text-emerald-200/40" />
+        </div>
 
         <div className="flex flex-wrap gap-2">
           {suggestions.map((suggestion) => (
@@ -153,19 +169,20 @@ export function AIPromptView({
               key={suggestion}
               type="button"
               onClick={() => useSuggestion(suggestion)}
-              className="group inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-background px-2.5 py-2 text-xs text-muted-foreground transition hover:border-border hover:bg-muted/40 hover:text-foreground"
+              className="group inline-flex items-center gap-2 rounded-lg border border-emerald-900/10 bg-white/65 px-3 py-2.5 text-xs font-medium text-emerald-900/65 transition hover:border-emerald-500/30 hover:bg-emerald-50 hover:text-emerald-950 dark:border-white/10 dark:bg-white/[0.035] dark:text-emerald-50/60 dark:hover:border-emerald-300/25 dark:hover:bg-white/[0.07] dark:hover:text-emerald-50"
             >
               {suggestion}
 
-              <ArrowRight className="h-3 w-3 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-60" />
+              <ArrowRight className="size-3 opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
             </button>
           ))}
         </div>
       </div>
 
-      {/* Small trust note */}
-      <div className="mt-6 flex items-center gap-2 text-[11px] text-muted-foreground">
-        <span className="h-1.5 w-1.5 rounded-full bg-foreground/30" />
+      {/* Trust Note */}
+      <div className="mt-7 flex items-center gap-2 border-t border-emerald-900/10 pt-4 text-[11px] text-emerald-900/45 dark:border-white/10 dark:text-emerald-50/40">
+        <span className="size-1.5 shrink-0 rounded-full bg-emerald-500/60" />
+
         <span>Nothing is saved until you choose to apply the draft.</span>
       </div>
     </div>
