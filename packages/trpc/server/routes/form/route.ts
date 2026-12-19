@@ -3,10 +3,10 @@ import {
   deleteFormInputModel,
   editFormInputModel,
   getFormByIdInputModel,
-} from "@repo/services/form/model";
-import { protectedProcedure, router } from "../../trpc";
-import { formService } from "../../services";
-import { generatePath } from "../../utils/path-generator";
+} from "@repo/services/form/model.js";
+import { protectedProcedure, router } from "../../trpc.js";
+import { formService } from "../../services/index.js";
+import { generatePath } from "../../utils/path-generator.js";
 import {
   createFormOutputModel,
   deleteFormOutputModel,
@@ -15,8 +15,8 @@ import {
   getAllFormsByUserIdOutputModel,
   getFormByIdOutputModel,
   serializeForm,
-} from "./model";
-import { assertRateLimit } from "../../utils/rate-limit";
+} from "./model.js";
+import { assertRateLimit } from "../../utils/rate-limit.js";
 import {
   generateFormProposal,
   aiFormProposalSchema,

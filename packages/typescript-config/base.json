@@ -4,7 +4,6 @@
     "strict": true,
     "target": "es2022",
     "moduleDetection": "force",
-    "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,

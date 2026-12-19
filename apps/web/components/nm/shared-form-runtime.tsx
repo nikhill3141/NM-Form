@@ -1,20 +1,21 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Home, Leaf, Loader2, Lock, PenTool, Send, Star } from "lucide-react";
+import { CheckCircle2, Home, Loader2, Lock, PenTool, Send, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "~/components/ui/button";
 import { trpc } from "~/trpc/client";
 import { loadBuilderDraft, type BuilderDraftField } from "./builder-draft";
-import { getDefaultOptionsForFieldType, getInputTypeForFieldType, isOptionField, type FieldType } from "./field-types";
+import {
+  getDefaultOptionsForFieldType,
+  getInputTypeForFieldType,
+  isOptionField,
+  type FieldType,
+} from "./field-types";
 import { getFormTheme } from "./themes";
-
-const demoFields = [
-  { id: "demo-1", label: "What part of the experience felt most alive?", type: "single_select", required: true, options: ["The opening scene", "The form flow", "The visual theme", "The thank you screen"] },
-  { id: "demo-2", label: "Tell us what made that moment work.", type: "long_text", required: true, options: undefined },
-] satisfies BuilderDraftField[];
 
 type RuntimeField = BuilderDraftField & {
   persistedId?: string;
@@ -32,7 +33,10 @@ function fieldIsVisible(field: RuntimeField, answers: Record<string, string>) {
   if (!showWhen) return true;
 
   const controllingValue = answers[showWhen.fieldId] ?? "";
-  const selectedValues = controllingValue.split(",").map((item) => item.trim()).filter(Boolean);
+  const selectedValues = controllingValue
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
   return controllingValue === showWhen.equals || selectedValues.includes(showWhen.equals);
 }
 
@@ -72,6 +76,7 @@ export function SharedFormRuntime() {
   const formIdParam = params.get("formId") ?? "";
   const isDraftPreview = params.get("previewDraft") === "1";
   const [draft, setDraft] = useState<ReturnType<typeof loadBuilderDraft>>(null);
+  const [draftLoaded, setDraftLoaded] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [ratingFeedback, setRatingFeedback] = useState<Record<string, string>>({});
   const [passwordInput, setPasswordInput] = useState("");
@@ -83,6 +88,7 @@ export function SharedFormRuntime() {
     if (isDraftPreview) {
       setDraft(loadBuilderDraft());
     }
+    setDraftLoaded(true);
   }, [isDraftPreview]);
 
   const formQuery = trpc.formLink.getFormByLinkSlug.useQuery(
@@ -94,11 +100,20 @@ export function SharedFormRuntime() {
   const hasPasswordAccess = !requiresPassword || Boolean(formQuery.data?.accessGranted);
   const formId = draft?.activeFormId || form?.id || formIdParam;
   const theme = getFormTheme(draft?.theme ?? form?.theme);
+  const isLightTheme = theme.value === "minimal_luxury";
 
   const fieldsQuery = trpc.field.getFieldsByFormId.useQuery(
     { formId, linkSlug: routeSlug, formPassword: formPassword || undefined },
     { enabled: Boolean(formId) && !isDraftPreview && hasPasswordAccess, retry: false },
   );
+  const isRuntimeLoading = isDraftPreview
+    ? !draftLoaded
+    : formQuery.isLoading || (Boolean(form) && fieldsQuery.isLoading);
+  const loadError = isDraftPreview
+    ? draftLoaded && !draft
+      ? "No saved draft is available to preview."
+      : null
+    : (formQuery.error?.message ?? fieldsQuery.error?.message);
   const submit = trpc.response.submitResponse.useMutation({
     onSuccess: () => {
       toast.success("Response planted successfully.", {
@@ -118,11 +133,11 @@ export function SharedFormRuntime() {
   });
 
   const fields: RuntimeField[] = useMemo(() => {
-    if (isDraftPreview && draft?.fields.length) {
-      return draft.fields;
+    if (isDraftPreview) {
+      return draft?.fields ?? [];
     }
 
-    if (fieldsQuery.data?.length) {
+    if (fieldsQuery.data) {
       return fieldsQuery.data.map((field) => {
         const type = toRuntimeType(field.type);
         return {
@@ -137,7 +152,7 @@ export function SharedFormRuntime() {
       });
     }
 
-    return demoFields;
+    return [];
   }, [draft?.fields, fieldsQuery.data, isDraftPreview]);
   const visibleFields = useMemo(
     () => fields.filter((field) => fieldIsVisible(field, answers)),
@@ -151,8 +166,12 @@ export function SharedFormRuntime() {
 
   useEffect(() => {
     setAnswers((current) => {
-      const visibleFieldIds = new Set(fields.filter((field) => fieldIsVisible(field, current)).map((field) => field.id));
-      const hiddenAnsweredFieldIds = Object.keys(current).filter((fieldId) => !visibleFieldIds.has(fieldId));
+      const visibleFieldIds = new Set(
+        fields.filter((field) => fieldIsVisible(field, current)).map((field) => field.id),
+      );
+      const hiddenAnsweredFieldIds = Object.keys(current).filter(
+        (fieldId) => !visibleFieldIds.has(fieldId),
+      );
       if (!hiddenAnsweredFieldIds.length) return current;
 
       const nextAnswers = { ...current };
@@ -180,7 +199,9 @@ export function SharedFormRuntime() {
       return (
         <textarea
           className="nm-input min-h-28"
-          onChange={(event) => setAnswers((current) => ({ ...current, [field.id]: event.target.value }))}
+          onChange={(event) =>
+            setAnswers((current) => ({ ...current, [field.id]: event.target.value }))
+          }
           placeholder="Type your answer..."
           value={answers[field.id] ?? ""}
         />
@@ -199,13 +220,17 @@ export function SharedFormRuntime() {
                 onClick={() => setAnswers((current) => ({ ...current, [field.id]: String(star) }))}
                 type="button"
               >
-                <Star className={`size-7 ${star <= selectedRating ? "fill-emerald-300 text-emerald-300" : "text-current opacity-45"}`} />
+                <Star
+                  className={`size-7 ${star <= selectedRating ? "fill-emerald-300 text-emerald-300" : "text-current opacity-45"}`}
+                />
               </button>
             ))}
           </div>
           <textarea
             className="nm-input min-h-24"
-            onChange={(event) => setRatingFeedback((current) => ({ ...current, [field.id]: event.target.value }))}
+            onChange={(event) =>
+              setRatingFeedback((current) => ({ ...current, [field.id]: event.target.value }))
+            }
             placeholder="Add feedback for this rating..."
             value={ratingFeedback[field.id] ?? ""}
           />
@@ -248,7 +273,9 @@ export function SharedFormRuntime() {
     return (
       <input
         className="nm-input"
-        onChange={(event) => setAnswers((current) => ({ ...current, [field.id]: event.target.value }))}
+        onChange={(event) =>
+          setAnswers((current) => ({ ...current, [field.id]: event.target.value }))
+        }
         placeholder="Type your answer..."
         type={getInputTypeForFieldType(field.type)}
         value={answers[field.id] ?? ""}
@@ -289,20 +316,23 @@ export function SharedFormRuntime() {
       formId,
       linkSlug: routeSlug,
       formPassword: formPassword || undefined,
-      answers: fieldsQuery.data.filter((field) => {
-        const runtimeField = visibleFields.find((item) => item.id === field.id);
-        return Boolean(runtimeField);
-      }).map((field) => {
-        const answer = answers[field.id] || "Skipped";
-        const value = field.type === "rating" && ratingFeedback[field.id]
-          ? `${answer} star${answer === "1" ? "" : "s"} - ${ratingFeedback[field.id]}`
-          : answer;
+      answers: fieldsQuery.data
+        .filter((field) => {
+          const runtimeField = visibleFields.find((item) => item.id === field.id);
+          return Boolean(runtimeField);
+        })
+        .map((field) => {
+          const answer = answers[field.id] || "Skipped";
+          const value =
+            field.type === "rating" && ratingFeedback[field.id]
+              ? `${answer} star${answer === "1" ? "" : "s"} - ${ratingFeedback[field.id]}`
+              : answer;
 
-        return {
-          fieldId: field.id,
-          value,
-        };
-      }),
+          return {
+            fieldId: field.id,
+            value,
+          };
+        }),
     });
   }
 
@@ -311,24 +341,60 @@ export function SharedFormRuntime() {
       <div className={`${theme.sceneClass} absolute inset-0 opacity-84`} />
       <div className={`absolute inset-0 ${theme.overlayClass}`} />
       <div className="relative mx-auto flex min-h-[calc(100vh-5rem)] max-w-5xl flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link className="flex items-center gap-3" href="/">
-              <span className="flex size-10 items-center justify-center rounded-lg bg-emerald-300 text-emerald-950">
-                <Leaf className="size-5" />
-              </span>
-              <span className="font-semibold">NM Forms</span>
-            </Link>
-            {isDraftPreview && (
-              <Button className="border-current/15 bg-current/5 hover:bg-current/10" asChild size="sm" variant="outline">
-                <Link href="/builder">
-                  <PenTool className="size-4" />
-                  Builder
-                </Link>
-              </Button>
-            )}
+        <div
+          className={`rounded-2xl border p-4 shadow-xl backdrop-blur-xl sm:p-5 ${theme.panelClass}`}
+        >
+          {!submitted && !isRuntimeLoading && !loadError && hasPasswordAccess && (
+            <div
+              className="mb-5 h-2 overflow-hidden rounded-full bg-current/10"
+              role="progressbar"
+              aria-label="Form completion"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+            >
+              <div
+                className="h-full rounded-full bg-emerald-400 transition-all"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <Link className="block shrink-0" href="/" aria-label="Forest Form home">
+                <span className="relative block h-10 w-36 overflow-hidden sm:h-12 sm:w-44">
+                  <Image
+                    alt="Forest Form"
+                    className="object-cover"
+                    fill
+                    priority
+                    sizes="(max-width: 640px) 144px, 176px"
+                    src={
+                      isLightTheme
+                        ? "/Forest From Text Logo LightMode.png"
+                        : "/Forest_form_text_dark_mode-removebg-preview.png"
+                    }
+                  />
+                </span>
+              </Link>
+              {isDraftPreview && (
+                <Button
+                  className="border-current/15 bg-current/5 hover:bg-current/10"
+                  asChild
+                  size="sm"
+                  variant="outline"
+                >
+                  <Link href="/builder">
+                    <PenTool className="size-4" />
+                    Builder
+                  </Link>
+                </Button>
+              )}
+            </div>
+            <span className="shrink-0 rounded-full border border-current/10 bg-current/5 px-3 py-2 text-xs sm:px-4 sm:text-sm">
+              {visibleFields.length} questions
+            </span>
           </div>
-          <span className="rounded-full border border-white/12 bg-white/10 px-4 py-2 text-sm">{visibleFields.length} questions</span>
         </div>
         {requiresPassword && !hasPasswordAccess ? (
           <section className="grid flex-1 place-items-center py-16">
@@ -342,10 +408,13 @@ export function SharedFormRuntime() {
               <div className="mb-5 flex size-12 items-center justify-center rounded-lg bg-emerald-300 text-emerald-950">
                 <Lock className="size-6" />
               </div>
-              <p className="mb-3 text-sm font-semibold uppercase tracking-[0.24em] opacity-70">Protected form</p>
+              <p className="mb-3 text-sm font-semibold uppercase tracking-[0.24em] opacity-70">
+                Protected form
+              </p>
               <h1 className="text-3xl font-semibold leading-tight">Enter the form password</h1>
               <p className="mt-3 text-sm leading-6 opacity-76">
-                This form is protected by its creator. Unlock it to view questions and submit a response.
+                This form is protected by its creator. Unlock it to view questions and submit a
+                response.
               </p>
               <input
                 className="nm-input mt-6"
@@ -354,8 +423,16 @@ export function SharedFormRuntime() {
                 type="password"
                 value={passwordInput}
               />
-              <Button className={`${theme.buttonClass} mt-4 w-full`} disabled={formQuery.isFetching} type="submit">
-                {formQuery.isFetching ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />}
+              <Button
+                className={`${theme.buttonClass} mt-4 w-full`}
+                disabled={formQuery.isFetching}
+                type="submit"
+              >
+                {formQuery.isFetching ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Lock className="size-4" />
+                )}
                 Unlock form
               </Button>
               {formQuery.isError && (
@@ -367,14 +444,21 @@ export function SharedFormRuntime() {
           </section>
         ) : submitted ? (
           <section className="grid flex-1 place-items-center py-16">
-            <div className={`w-full max-w-2xl rounded-xl border p-8 text-center shadow-2xl backdrop-blur-xl ${theme.panelClass}`}>
+            <div
+              className={`w-full max-w-2xl rounded-xl border p-8 text-center shadow-2xl backdrop-blur-xl ${theme.panelClass}`}
+            >
               <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-emerald-300 text-emerald-950">
                 <CheckCircle2 className="size-8" />
               </div>
-              <p className="mb-3 text-sm font-semibold uppercase tracking-[0.24em] opacity-70">Thank you</p>
-              <h1 className="text-4xl font-semibold leading-tight md:text-5xl">Your response has been received.</h1>
+              <p className="mb-3 text-sm font-semibold uppercase tracking-[0.24em] opacity-70">
+                Thank you
+              </p>
+              <h1 className="text-4xl font-semibold leading-tight md:text-5xl">
+                Your response has been received.
+              </h1>
               <p className="mx-auto mt-4 max-w-lg text-base leading-7 opacity-76">
-                We appreciate the time you spent here. You can close this page, return home, or go back to the builder if this was a preview.
+                We appreciate the time you spent here. You can close this page, return home, or go
+                back to the builder if this was a preview.
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
                 {isDraftPreview && (
@@ -385,7 +469,11 @@ export function SharedFormRuntime() {
                     </Link>
                   </Button>
                 )}
-                <Button className="border-current/15 bg-current/5 hover:bg-current/10" asChild variant="outline">
+                <Button
+                  className="border-current/15 bg-current/5 hover:bg-current/10"
+                  asChild
+                  variant="outline"
+                >
                   <Link href="/">
                     <Home className="size-4" />
                     Go home
@@ -394,40 +482,74 @@ export function SharedFormRuntime() {
               </div>
             </div>
           </section>
+        ) : loadError ? (
+          <section className="grid flex-1 place-items-center py-16">
+            <div
+              className={`w-full max-w-lg rounded-xl border p-6 shadow-2xl backdrop-blur-xl ${theme.panelClass}`}
+            >
+              <p className="text-sm font-semibold uppercase tracking-[0.24em] opacity-70">
+                Form unavailable
+              </p>
+              <p className="mt-3 text-sm leading-6 opacity-76">{loadError}</p>
+            </div>
+          </section>
+        ) : isRuntimeLoading ? (
+          <section className="grid flex-1 place-items-center py-16" aria-live="polite">
+            <div className="flex items-center gap-3 text-sm opacity-76">
+              <Loader2 className="size-5 animate-spin" />
+              Loading form...
+            </div>
+          </section>
         ) : (
-        <section className="py-16">
-          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.24em] text-emerald-200/75">{theme.label}</p>
-          <h1 className="max-w-3xl text-4xl font-semibold leading-tight md:text-6xl">
-            {draft?.title ?? form?.title ?? "Move through a form that feels like a mini website."}
-          </h1>
-          {(draft?.description || form?.description) && <p className="mt-4 max-w-2xl text-base leading-7 opacity-76">{draft?.description ?? form?.description}</p>}
-          <div className="mt-10 space-y-5">
-            {visibleFields.map((field, index) => (
-              <div className={`rounded-xl border p-5 shadow-2xl shadow-black/15 backdrop-blur-xl ${theme.panelClass}`} key={field.id}>
-                <label className="mb-4 block text-lg font-medium">
-                  {index + 1}. {field.label}
-                  {field.required && <span className="text-emerald-300"> *</span>}
-                </label>
-                {renderFieldInput(field)}
-              </div>
-            ))}
-          </div>
-        </section>
+          <section className="py-16">
+            <div className="max-w-4xl">
+              <p className="mb-4 text-sm font-semibold uppercase tracking-[0.24em] opacity-75">
+                {theme.label}
+              </p>
+              <h1 className="max-w-3xl text-4xl font-semibold leading-tight md:text-6xl">
+                {draft?.title ??
+                  form?.title ??
+                  "Move through a form that feels like a mini website."}
+              </h1>
+              {(draft?.description || form?.description) && (
+                <p className="mt-4 max-w-2xl text-base leading-7 opacity-85">
+                  {draft?.description ?? form?.description}
+                </p>
+              )}
+            </div>
+            <div className="mt-10 space-y-5">
+              {visibleFields.map((field, index) => (
+                <div
+                  className={`rounded-xl border p-5 shadow-2xl shadow-black/15 backdrop-blur-xl ${theme.panelClass}`}
+                  key={field.id}
+                >
+                  <label className="mb-4 block text-lg font-medium">
+                    {index + 1}. {field.label}
+                    {field.required && <span className="text-emerald-300"> *</span>}
+                  </label>
+                  {renderFieldInput(field)}
+                </div>
+              ))}
+            </div>
+          </section>
         )}
         <div>
-          {!submitted && (
-            <>
-              <div className="mb-4 h-2 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full rounded-full bg-emerald-300 transition-all" style={{ width: `${progress}%` }} />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                {message ? <p className="text-sm opacity-76">{message}</p> : <span />}
-                <Button className={theme.buttonClass} disabled={submit.isPending} onClick={submitForm}>
-                  {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                  Submit response
-                </Button>
-              </div>
-            </>
+          {!submitted && !isRuntimeLoading && !loadError && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {message ? <p className="text-sm opacity-76">{message}</p> : <span />}
+              <Button
+                className={theme.buttonClass}
+                disabled={submit.isPending}
+                onClick={submitForm}
+              >
+                {submit.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Send className="size-4" />
+                )}
+                Submit response
+              </Button>
+            </div>
           )}
         </div>
       </div>

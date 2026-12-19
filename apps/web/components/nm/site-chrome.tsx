@@ -199,8 +199,6 @@ export function ExploreAndThemeNav() {
   );
 }
 
-
-
 export function Footer() {
   const footerSections = [
     {

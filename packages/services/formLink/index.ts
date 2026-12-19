@@ -1,21 +1,23 @@
 import db, { and, eq } from "@repo/database";
-import { formLinksTable, formsTable } from "@repo/database/schema";
+import { formLinksTable, formsTable } from "@repo/database/schema.js";
 import {
   assertFormNotDeleted,
   assertFormNotExpired,
   assertFormPublished,
-} from "../utils/formAccess";
-import { generateHash } from "../utils/generateHash";
+} from "../utils/formAccess.js";
+import { generateHash } from "../utils/generateHash.js";
 import {
   createFormLinkInputModel,
-  CreateFormLinkInputModelType,
   deleteFormLinkInputModel,
-  DeleteFormLinkInputModelType,
   getFormByLinkSlugInputModel,
-  GetFormByLinkSlugInputModelType,
   getFormLinksByFormIdInputModel,
+} from "./model.js";
+import type {
+  CreateFormLinkInputModelType,
+  DeleteFormLinkInputModelType,
+  GetFormByLinkSlugInputModelType,
   GetFormLinksByFormIdInputModelType,
-} from "./model";
+} from "./model.js";
 
 class FormLinkService {
   private async getOwnedForm(userId: string, formId: string) {
@@ -43,7 +45,7 @@ class FormLinkService {
       passwordHash: string | null;
       passwordSalt: string | null;
     },
-    formPassword?: string
+    formPassword?: string,
   ) {
     if (!form.passwordHash || !form.passwordSalt) {
       return { requiresPassword: false, accessGranted: true };
@@ -62,12 +64,8 @@ class FormLinkService {
   }
 
   //create shareable link for unlisted forms
-  public async createFormLink(
-    userId: string,
-    payload: CreateFormLinkInputModelType
-  ) {
-    const { formId, expiresAt } =
-      await createFormLinkInputModel.parseAsync(payload);
+  public async createFormLink(userId: string, payload: CreateFormLinkInputModelType) {
+    const { formId, expiresAt } = await createFormLinkInputModel.parseAsync(payload);
     const form = await this.getOwnedForm(userId, formId);
 
     if (form.visibility !== "unlisted") {
@@ -101,7 +99,7 @@ class FormLinkService {
   public async ensureFormLinkForUnlistedForm(
     userId: string,
     formId: string,
-    formExpiresAt: Date | null
+    formExpiresAt: Date | null,
   ) {
     const form = await this.getOwnedForm(userId, formId);
 
@@ -133,10 +131,7 @@ class FormLinkService {
   }
 
   //get all links for a form (owner)
-  public async getFormLinksByFormId(
-    userId: string,
-    payload: GetFormLinksByFormIdInputModelType
-  ) {
+  public async getFormLinksByFormId(userId: string, payload: GetFormLinksByFormIdInputModelType) {
     const { formId } = await getFormLinksByFormIdInputModel.parseAsync(payload);
     await this.getOwnedForm(userId, formId);
 
@@ -152,14 +147,9 @@ class FormLinkService {
 
   //resolve unlisted form by slug (public)
   public async getFormByLinkSlug(payload: GetFormByLinkSlugInputModelType) {
-    const { slug, formPassword } =
-      await getFormByLinkSlugInputModel.parseAsync(payload);
+    const { slug, formPassword } = await getFormByLinkSlugInputModel.parseAsync(payload);
 
-    const [form] = await db
-      .select()
-      .from(formsTable)
-      .where(eq(formsTable.slug, slug))
-      .limit(1);
+    const [form] = await db.select().from(formsTable).where(eq(formsTable.slug, slug)).limit(1);
 
     if (!form) {
       throw new Error("form not found");
@@ -198,17 +188,10 @@ class FormLinkService {
   }
 
   //delete form link (owner)
-  public async deleteFormLink(
-    userId: string,
-    payload: DeleteFormLinkInputModelType
-  ) {
+  public async deleteFormLink(userId: string, payload: DeleteFormLinkInputModelType) {
     const { id } = await deleteFormLinkInputModel.parseAsync(payload);
 
-    const [link] = await db
-      .select()
-      .from(formLinksTable)
-      .where(eq(formLinksTable.id, id))
-      .limit(1);
+    const [link] = await db.select().from(formLinksTable).where(eq(formLinksTable.id, id)).limit(1);
 
     if (!link) {
       throw new Error("form link not found");

@@ -1,5 +1,3 @@
-import { generateText, Output } from "ai";
-
 import { aiFormProposalSchema, type AIFormProposal, type AIFormField } from "./schema.js";
 
 import { buildFormGenerationPrompt } from "./prompt.js";
@@ -29,10 +27,12 @@ export async function generateFormProposal(input: GenerateFormInput): Promise<AI
 
   const aiProvider = getAIProvider(provider);
 
-  const languageModel = aiProvider.getModel({
+  const languageModel = await aiProvider.getModel({
     provider,
     model,
   });
+
+  const { generateText, Output } = await import("ai");
 
   const modeInstruction =
     mode === "add"

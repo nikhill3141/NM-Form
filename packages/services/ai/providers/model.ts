@@ -1,4 +1,4 @@
-import type { LanguageModel } from "ai";
+import type { LanguageModel } from "ai" with { "resolution-mode": "import" };
 
 export type AIProviderName = "google";
 
@@ -10,5 +10,5 @@ export interface AIModelConfig {
 export interface AIProvider {
   readonly name: AIProviderName;
 
-  getModel(config: AIModelConfig): LanguageModel;
+  getModel(config: AIModelConfig): Promise<LanguageModel>;
 }
